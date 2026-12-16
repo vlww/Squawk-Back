@@ -54,7 +54,7 @@ modules:
       render: native
 
   rovo:agent:
-    - key: squawk-box
+    - key: squawk-box-agent
       name: Squawk Box
       icon: resource:assets;brand/agent-icon-256.png
       description: Aircraft reliability assistant for the Tech Log. Finds repeat and chronic defects, shows what fixes were tried, and flags MEL deferrals coming due.

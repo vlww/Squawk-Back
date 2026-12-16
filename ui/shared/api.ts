@@ -4,7 +4,7 @@ export function call<T>(name: string, payload?: Record<string, unknown>): Promis
   return invoke(name, payload) as Promise<T>;
 }
 
-export const AGENT = { key: 'squawk-box', name: 'Squawk Box' };
+export const AGENT = { key: 'squawk-box-agent', name: 'Squawk Box' };
 
 /**
  * Open Rovo Chat on the Squawk Box agent (not the general Rovo agent),

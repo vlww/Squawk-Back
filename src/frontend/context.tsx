@@ -108,7 +108,7 @@ function askSquawkBox(trail: TrailReady) {
     trail.repeatStatus === 'first'
       ? `What's the recent history of ${trail.tail}?`
       : `What's been tried on ${trail.tail}'s ATA ${trail.ata} problem?`;
-  rovo.open({ type: 'forge', agentKey: 'squawk-box', agentName: 'Squawk Box', prompt }).catch(() => undefined);
+  rovo.open({ type: 'forge', agentKey: 'squawk-box-agent', agentName: 'Squawk Box', prompt }).catch(() => undefined);
 }
 
 function Glance({ trail, onOpen }: { trail: TrailReady; onOpen: () => void }) {
