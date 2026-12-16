@@ -1,5 +1,5 @@
 /**
- * View model for the Fleet Reliability page. Built from the per-aircraft
+ * View model for the Squawk Back home (Eagle Eye). Built from the per-aircraft
  * cache in Forge storage, so it loads without a Jira search.
  */
 import { chronicDefects, fleetHealth, openDeferrals, type FleetHealth } from '../domain/fleet';

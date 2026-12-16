@@ -248,7 +248,7 @@ function FleetPanel({ status, onStart }: { status: Status; onStart: (k: 'load' |
             </LinkButton>
           )}
           {status.project && !empty && (
-            <Button onClick={() => void router.navigate({ target: 'module', moduleKey: 'fleet-reliability' })}>Fleet Reliability</Button>
+            <Button onClick={() => void router.navigate({ target: 'module', moduleKey: 'fleet-reliability' })}>Open Squawk Back home</Button>
           )}
         </Inline>
       </Stack>

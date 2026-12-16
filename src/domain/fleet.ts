@@ -1,6 +1,6 @@
 /**
  * Fleet-wide views over the per-aircraft caches. Pure functions: used by
- * the Fleet Reliability page and the Squawk Box Rovo actions.
+ * the Squawk Back home (Eagle Eye) and the Squawk Box Rovo actions.
  */
 import { analyzeFixes, type FixAnalysis } from './fixes';
 import { daysUntil, deferralLabel, deferralState, type DeferralState } from './mel';

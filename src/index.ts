@@ -25,7 +25,7 @@ resolver.define('getTrail', async ({ context }) => {
   return getTrail(key, context.extension?.project?.key);
 });
 
-/* ---------- Fleet Reliability page ---------- */
+/* ---------- Squawk Back home (Eagle Eye) ---------- */
 
 resolver.define('getFleetView', async () => getFleetView());
 
