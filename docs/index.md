@@ -10,4 +10,5 @@ Squawk Back is a Forge app for Jira that catches repeat aircraft defects written
 
 - [Support and getting started](support/)
 - [Privacy policy](privacy/)
+- [Terms of service](terms/)
 - [Source code](https://github.com/vlww/Squawk-Back)

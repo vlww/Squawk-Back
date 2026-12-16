@@ -3,7 +3,6 @@ title: Privacy Policy
 permalink: /privacy/
 ---
 
-# Squawk Back Privacy Policy
 
 **Effective date:** December 16, 2026
 

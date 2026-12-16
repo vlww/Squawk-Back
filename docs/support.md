@@ -3,7 +3,6 @@ title: Support
 permalink: /support/
 ---
 
-# Squawk Back Support
 
 ## Get help
 
@@ -40,4 +39,4 @@ No. Squawk Back is decision support. Always follow your approved maintenance pro
 
 ## Terms
 
-Squawk Back is offered under the Atlassian Marketplace standard customer agreement.
+See the [terms of service](../terms/).
