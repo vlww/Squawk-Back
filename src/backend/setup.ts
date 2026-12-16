@@ -9,6 +9,7 @@ import {
   type FieldIds,
   type FieldName,
 } from './constants';
+import { getAppContext } from '@forge/api';
 import { enc, jira, JiraError, jiraOptional } from './jira';
 import { getSetup, saveSetup, type SetupState } from './store';
 
@@ -42,13 +43,28 @@ export async function ensureSetup(leadAccountId: string): Promise<SetupState> {
 /** Find the ids Jira gave our Forge custom fields (customfield_NNNNN). */
 export async function resolveFieldIds(): Promise<FieldIds> {
   const fields = await jira<any[]>('GET', '/rest/api/3/field');
+  // Several environments of the app (development, production) can be
+  // installed on one site; each owns its own copy of the fields.
+  let env = '';
+  let envId = '';
+  try {
+    const ctx = getAppContext();
+    env = String(ctx.environmentType ?? '').toUpperCase();
+    envId = String(ctx.environmentAri ?? '').split('/').pop() ?? '';
+  } catch {
+    // not available in tests
+  }
   const ids: Partial<FieldIds> = {};
   for (const [name, key] of Object.entries(FIELD_KEYS) as Array<[FieldName, string]>) {
-    const match = fields.find(
+    const candidates = fields.filter(
       (f) =>
         (typeof f.schema?.custom === 'string' && f.schema.custom.endsWith(`/static/${key}`)) ||
         (typeof f.key === 'string' && f.key.endsWith(`__${key}`)),
     );
+    const match =
+      candidates.find((f) => envId && String(f.schema?.custom ?? '').includes(`/${envId}/static/`)) ??
+      candidates.find((f) => env && String(f.key ?? '').includes(`__${env}__`)) ??
+      candidates[0];
     if (!match) {
       const ours = fields.filter((f) => String(f.key ?? '').includes('__') || String(f.schema?.custom ?? '').includes('extension/'));
       console.warn(`Field ${key} not found among ${fields.length} fields; app fields seen:`, JSON.stringify(ours.map((f) => [f.id, f.key, f.schema?.custom])));

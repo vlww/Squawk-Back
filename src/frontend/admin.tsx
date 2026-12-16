@@ -75,7 +75,7 @@ function App() {
     };
   }, [refresh]);
 
-  const start = async (kind: 'load' | 'rescan') => {
+  const start = async (kind: 'load' | 'rescan' | 'reset') => {
     const res = await call<{ ok: boolean; message?: string }>('startJob', { kind });
     if (!res.ok) setError(res.message ?? 'Could not start.');
     await refresh();
@@ -114,7 +114,7 @@ function App() {
   );
 }
 
-function FleetPanel({ status, onStart }: { status: Status; onStart: (k: 'load' | 'rescan') => void }) {
+function FleetPanel({ status, onStart }: { status: Status; onStart: (k: 'load' | 'rescan' | 'reset') => void }) {
   const job = status.job;
   const busy = isBusy(job);
   return (
@@ -155,7 +155,7 @@ function FleetPanel({ status, onStart }: { status: Status; onStart: (k: 'load' |
         )}
 
         {job?.status === 'done' && job.result && (
-          <SectionMessage appearance="success" title={job.kind === 'load' ? 'Sample fleet loaded' : 'Re-scan complete'}>
+          <SectionMessage appearance="success" title={job.kind === 'load' ? 'Sample fleet loaded' : job.kind === 'reset' ? 'Sample data reset' : 'Re-scan complete'}>
             <Text>
               {job.kind === 'load'
                 ? job.result.created
@@ -178,6 +178,11 @@ function FleetPanel({ status, onStart }: { status: Status; onStart: (k: 'load' |
           <Button appearance="primary" isDisabled={busy} onClick={() => onStart('load')}>
             {busy && job?.kind === 'load' ? 'Loading…' : 'Load sample fleet data'}
           </Button>
+          {status.project && (
+            <Button appearance="subtle" isDisabled={busy} onClick={() => onStart('reset')}>
+              Reset sample data
+            </Button>
+          )}
           {status.project && (
             <LinkButton href={`/browse/${status.project.key}`} appearance="default">
               Open Tech Log

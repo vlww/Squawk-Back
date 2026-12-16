@@ -1,5 +1,7 @@
 import { reportedAt, SAMPLE_SQUAWKS, type SampleSquawk } from '../sample/fleet';
-import { PROP_SAMPLE, SAMPLE_LABEL } from './constants';
+import { CHRONIC_LABEL, PROP_SAMPLE, SAMPLE_LABEL } from './constants';
+import { dueDateFor, formatCategory } from '../domain/mel';
+import { clearCache } from './cache';
 import { adf, enc, jira, mapLimit, searchAll } from './jira';
 import { rescanAll } from './repeats';
 import { jiraDateTime } from './squawks';
@@ -77,9 +79,10 @@ function sampleFields(setup: SetupState, s: SampleSquawk, now: Date) {
   };
   if (s.correctiveAction) fields[ids.correctiveAction] = s.correctiveAction;
   if (s.deferral) {
-    fields[ids.deferralCategory] = `MEL ${s.deferral.category}`;
-    const due = new Date(now.getTime() + s.deferral.dueInDays * 86_400_000);
-    fields[ids.deferralDue] = due.toISOString().slice(0, 10);
+    fields[ids.deferralCategory] = formatCategory(s.deferral.category);
+    fields[ids.deferralDue] =
+      dueDateFor(s.deferral.category, reported) ??
+      new Date(now.getTime() + (s.deferral.dueInDays ?? 1) * 86_400_000).toISOString().slice(0, 10);
   }
   return fields;
 }
@@ -93,4 +96,28 @@ function chunk<T>(items: T[], size: number): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
   return out;
+}
+
+/**
+ * Delete the sample write-ups and every Chronic Defect, then load a fresh
+ * sample fleet (dates re-anchored to today). Write-ups people entered
+ * themselves are kept and re-linked by the final scan.
+ */
+export async function resetSampleFleet(setup: SetupState, progress: Progress) {
+  await progress('Finding sample data to remove', 8);
+  const doomed = await searchAll(
+    `project = ${setup.projectId} AND (labels = "${SAMPLE_LABEL}" OR labels = "${CHRONIC_LABEL}" OR issuetype = ${setup.chronicTypeId})`,
+    ['summary'],
+    [],
+    3000,
+  );
+  let done = 0;
+  await mapLimit(doomed, 6, async (i) => {
+    await jira('DELETE', `/rest/api/3/issue/${enc(i.key)}?deleteSubtasks=true`);
+    done++;
+    if (done % 20 === 0) await progress(`Removing old sample data (${done} of ${doomed.length})`, 8 + Math.round((30 * done) / doomed.length));
+  });
+  await clearCache();
+  const result = await loadSampleFleet(setup, (step, value) => progress(step, 40 + Math.round(value * 0.6)));
+  return { ...result, removed: doomed.length };
 }

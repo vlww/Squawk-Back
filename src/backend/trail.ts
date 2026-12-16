@@ -1,114 +1,140 @@
 import { similarity } from '../engine';
+import { analyzeFixes } from '../domain/fixes';
+import { deferralLabel, deferralState } from '../domain/mel';
+import type { CachedSquawk, TailCache, Trail, TrailItem, TrailReady } from '../shared/types';
+import { getTailCache } from './cache';
 import { ATA_TITLES, DISCLAIMER, PROP_REPEAT } from './constants';
-import { enc, jira } from './jira';
-import { issueFields, loadSquawks, toSquawk, type Squawk } from './squawks';
+import { enc, jira, JiraError } from './jira';
+import { issueFields, toSquawk, type Squawk } from './squawks';
 import { getConfig, getSetup } from './store';
 
-export interface TrailItem {
-  key: string;
-  summary: string;
-  reportedAt: string;
-  station?: string;
-  ata: string;
-  status: string;
-  statusCategory: string;
-  correctiveAction?: string;
-  deferralCategory?: string;
-  deferralDue?: string;
-  /** Similarity to the squawk being viewed (0–1). */
-  score?: number;
-  current?: boolean;
-}
-
-export type Trail =
-  | { mode: 'not-ready' }
-  | { mode: 'other' }
-  | {
-      mode: 'squawk' | 'chronic';
-      tail: string;
-      ata: string;
-      ataTitle?: string;
-      repeatStatus: 'chronic' | 'repeat' | 'none';
-      chronic?: { key: string; summary: string; status: string; statusCategory: string };
-      /** The repeat group, oldest first (includes the current squawk). */
-      group: TrailItem[];
-      /** Other write-ups on this tail, newest first. */
-      tailHistory: TrailItem[];
-      openDeferrals: TrailItem[];
-      windowDays: number;
-      threshold: number;
-      disclaimer: string;
-    };
+const DAY = 86_400_000;
 
 export async function getTrail(issueKey: string): Promise<Trail> {
-  const setup = await getSetup();
-  if (!setup) return { mode: 'not-ready' };
-  const issue = await jira(
-    'GET',
-    `/rest/api/3/issue/${enc(issueKey)}?fields=${issueFields(setup.fieldIds).join(',')},project&properties=${PROP_REPEAT}`,
-  );
-  const typeId = String(issue.fields?.issuetype?.id);
-  const isChronic = typeId === setup.chronicTypeId;
-  if (String(issue.fields?.project?.id) !== setup.projectId || (!isChronic && typeId !== setup.squawkTypeId)) {
-    return { mode: 'other' };
+  try {
+    const setup = await getSetup();
+    if (!setup) return { mode: 'not-ready' };
+    const issue = await jira(
+      'GET',
+      `/rest/api/3/issue/${enc(issueKey)}?fields=${issueFields(setup.fieldIds).join(',')},project&properties=${PROP_REPEAT}`,
+    );
+    const typeId = String(issue.fields?.issuetype?.id);
+    const isChronic = typeId === setup.chronicTypeId;
+    if (String(issue.fields?.project?.id) !== setup.projectId || (!isChronic && typeId !== setup.squawkTypeId)) {
+      return { mode: 'other' };
+    }
+    const self = toSquawk(issue, setup);
+    const [config, { cache, fresh }] = await Promise.all([
+      getConfig(),
+      self.tail ? getTailCache(setup, self.tail) : Promise.resolve({ cache: undefined, fresh: false }),
+    ]);
+    return buildTrail(self, isChronic, cache, config.windowDays, !fresh);
+  } catch (e) {
+    console.error('getTrail failed', issueKey, String(e));
+    const message =
+      e instanceof JiraError && e.status === 404
+        ? 'This work item could not be read. It may have been deleted or you may not have access.'
+        : 'Squawk Trail could not load right now. Refresh the page to try again.';
+    return { mode: 'error', message };
   }
+}
 
-  const self = toSquawk(issue, setup);
-  const config = await getConfig();
-  const all = self.tail ? await loadSquawks(setup, { tail: self.tail }) : [];
-  const tailSquawks = all;
-  const background = tailSquawks.map((s) => s.text);
+/** Pure assembly of the trail from the cached aircraft history. */
+export function buildTrail(self: Squawk, isChronic: boolean, cache: TailCache | undefined, windowDays: number, cached: boolean): TrailReady {
+  const today = new Date();
+  const squawks: CachedSquawk[] = (cache?.squawks ?? []).map((s) => (s.key === self.key ? { ...s, ...fromLive(self) } : s));
+  if (!isChronic && !squawks.some((s) => s.key === self.key)) squawks.push(fromLive(self));
+  const byKey = new Map(squawks.map((s) => [s.key, s]));
+  const background = squawks.map((s) => s.summary);
 
-  const chronicKey = isChronic ? self.key : self.repeat?.chronicKey ?? self.parentKey;
-  const groupMembers = chronicKey
-    ? all.filter((s) => s.repeat?.chronicKey === chronicKey || s.parentKey === chronicKey)
-    : !isChronic && self.repeat?.matches?.length
-      ? [self, ...all.filter((s) => self.repeat!.matches.some((m) => m.key === s.key))]
-      : isChronic
-        ? []
-        : [self];
+  const chronicKey = isChronic ? self.key : self.repeat?.chronicKey ?? byKey.get(self.key)?.chronicKey;
+  const chronicCached = cache?.chronics.find((c) => c.key === chronicKey);
+  let members: CachedSquawk[];
+  if (chronicKey) {
+    members = squawks.filter((s) => s.chronicKey === chronicKey);
+  } else {
+    const matchKeys = (self.repeat?.matches ?? byKey.get(self.key)?.matches ?? []).map((m) => m.key);
+    members = matchKeys.length ? [byKey.get(self.key)!, ...matchKeys.map((k) => byKey.get(k)).filter((x): x is CachedSquawk => !!x)] : [];
+  }
+  members = dedupe(members).sort((a, b) => Date.parse(a.reportedAt) - Date.parse(b.reportedAt));
 
-  const group = groupMembers
-    .sort((a, b) => Date.parse(a.reportedAt) - Date.parse(b.reportedAt))
-    .map((s) => item(s, isChronic ? undefined : s.key === self.key ? undefined : similarity(self.text, s.text, background), s.key === self.key));
+  const group = members.map((s) =>
+    item(s, today, isChronic || s.key === self.key ? undefined : similarity(self.text, s.summary, background), s.key === self.key),
+  );
+  const spanDays = members.length > 1 ? Math.max(1, Math.round((Date.parse(members[members.length - 1].reportedAt) - Date.parse(members[0].reportedAt)) / DAY)) : 0;
+  const ata = isChronic ? self.ata || chronicCached?.ata || members[0]?.ata || '' : self.ata;
 
-  const inGroup = new Set(groupMembers.map((g) => g.key));
-  const tailHistory = tailSquawks
+  const repeatStatus = chronicKey ? 'chronic' : members.length > 1 ? 'possible' : 'first';
+  const badge =
+    repeatStatus === 'chronic'
+      ? `Chronic defect · ${members.length} in ${spanDays} days`
+      : repeatStatus === 'possible'
+        ? `Possible repeat · ${members.length} in ${spanDays} days`
+        : 'First occurrence';
+
+  const fixes = members.length > 1 ? analyzeFixes(members, ata, today) : undefined;
+
+  const inGroup = new Set(members.map((m) => m.key));
+  const tailHistory = squawks
     .filter((s) => !inGroup.has(s.key) && s.key !== self.key)
     .sort((a, b) => Date.parse(b.reportedAt) - Date.parse(a.reportedAt))
     .slice(0, 12)
-    .map((s) => item(s));
-
-  const openDeferrals = tailSquawks
+    .map((s) => item(s, today));
+  const openDeferrals = squawks
     .filter((s) => s.deferralCategory && s.statusCategory !== 'done')
-    .sort((a, b) => (a.deferralDue ?? '').localeCompare(b.deferralDue ?? ''))
-    .map((s) => item(s));
+    .sort((a, b) => (a.deferralDue ?? '9999').localeCompare(b.deferralDue ?? '9999'))
+    .map((s) => item(s, today));
 
-  let chronic: { key: string; summary: string; status: string; statusCategory: string } | undefined;
-  if (isChronic) {
-    chronic = { key: self.key, summary: self.summary, status: self.status, statusCategory: self.statusCategory };
-  } else if (chronicKey) {
-    const c = await jira('GET', `/rest/api/3/issue/${enc(chronicKey)}?fields=summary,status`);
-    chronic = { key: c.key, summary: c.fields.summary, status: c.fields.status?.name, statusCategory: c.fields.status?.statusCategory?.key };
-  }
+  let chronic: TrailReady['chronic'];
+  if (isChronic) chronic = { key: self.key, summary: self.summary, status: self.status, statusCategory: self.statusCategory };
+  else if (chronicCached) chronic = { key: chronicCached.key, summary: chronicCached.summary, status: chronicCached.status, statusCategory: chronicCached.statusCategory };
+  else if (chronicKey) chronic = { key: chronicKey, summary: 'Chronic defect', status: '', statusCategory: '' };
 
   return {
     mode: isChronic ? 'chronic' : 'squawk',
+    key: self.key,
     tail: self.tail,
-    ata: self.ata,
-    ataTitle: ATA_TITLES[self.ata],
-    repeatStatus: chronic ? 'chronic' : group.length > 1 ? 'repeat' : 'none',
+    ata,
+    ataTitle: ATA_TITLES[ata],
+    repeatStatus,
+    badge,
     chronic,
-    group: group.length > 1 || isChronic ? group : [],
+    group: members.length > 1 || isChronic ? group : [],
+    spanDays,
+    fixes,
+    self: isChronic ? undefined : item(byKey.get(self.key) ?? fromLive(self), today),
     tailHistory,
     openDeferrals,
-    windowDays: config.windowDays,
-    threshold: config.threshold,
+    windowDays,
     disclaimer: DISCLAIMER,
+    cached,
   };
 }
 
-function item(s: Squawk, score?: number, current?: boolean): TrailItem {
+function fromLive(s: Squawk): CachedSquawk {
+  return {
+    key: s.key,
+    summary: s.summary,
+    ata: s.ata,
+    station: s.station,
+    reportedAt: s.reportedAt,
+    status: s.status,
+    statusCategory: s.statusCategory,
+    correctiveAction: s.correctiveAction,
+    deferralCategory: s.deferralCategory,
+    deferralDue: s.deferralDue,
+    chronicKey: s.repeat?.chronicKey,
+    matches: s.repeat?.matches,
+  };
+}
+
+function dedupe(list: CachedSquawk[]) {
+  const seen = new Set<string>();
+  return list.filter((s) => s && !seen.has(s.key) && seen.add(s.key));
+}
+
+export function item(s: CachedSquawk, today: Date, score?: number, current?: boolean): TrailItem {
+  const open = s.statusCategory !== 'done';
   return {
     key: s.key,
     summary: s.summary,
@@ -120,6 +146,8 @@ function item(s: Squawk, score?: number, current?: boolean): TrailItem {
     correctiveAction: s.correctiveAction,
     deferralCategory: s.deferralCategory,
     deferralDue: s.deferralDue,
+    deferralState: s.deferralDue && open ? deferralState(s.deferralDue, today) : undefined,
+    deferralLabel: s.deferralDue && open ? deferralLabel(s.deferralDue, today) : undefined,
     score: score === undefined ? undefined : Math.round(score * 100) / 100,
     current,
   };

@@ -13,7 +13,7 @@ export interface SetupState {
   doneTransitionStatus?: string;
 }
 
-export type JobKind = 'load' | 'rescan';
+export type JobKind = 'load' | 'rescan' | 'reset';
 
 export interface JobState {
   kind: JobKind;
@@ -24,7 +24,7 @@ export interface JobState {
   startedAt: string;
   finishedAt?: string;
   error?: string;
-  result?: { created?: number; existing?: number; chronic?: number; linked?: number };
+  result?: { created?: number; existing?: number; chronic?: number; linked?: number; removed?: number };
 }
 
 export async function getSetup(): Promise<SetupState | undefined> {

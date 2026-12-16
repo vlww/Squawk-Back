@@ -8,7 +8,8 @@ Repo: https://github.com/vlww/Squawk-Back
 
 ## Category and bonus targets
 - Category: **Apps for Specialized Industries**.
-- Bonus targets: **Rovo Agents** (priority), **Marketplace publication**, Teamwork Graph (stretch), Atlassian MCP via `rovo:mcp` (stretch).
+- Bonus target: **Best Marketplace published app** only (decided Dec 2026). Teamwork Graph and Atlassian MCP are out of scope.
+- The Rovo agent ships as a core feature, not as a bonus entry.
 - A submission can win only one Grand Prize + one bonus, so **bonus work must never put the core app at risk**.
 
 ## The problem
@@ -22,7 +23,6 @@ Runs on Atlassian: **no external egress, Forge storage only, no Forge LLMs.**
 3. **Issue panel "Squawk Trail"**: timeline of this tail's related squawks, fixes previously attempted, repeat status.
 4. **Admin/global page** with a "Load sample fleet data" button that creates ~150 realistic squawks across 10 tails (N401SB–N410SB) with deliberately planted repeat patterns in varied wording. Judges install on an empty site, so this must work in **one click and be idempotent**.
 5. **Rovo agent "Squawk Box"** with `rovo:action` modules: `findRepeatDefects(tailNumber)`, `getFixHistory(ataChapter, tailNumber?)`, `deferralsDueSoon(days)`. (Later session.)
-6. **Teamwork Graph** (later, stretch): who fixed similar defects + linked Confluence maintenance pages.
 
 Position it as **decision support, not a certified maintenance record system**. All data is fictional — never real airline data.
 

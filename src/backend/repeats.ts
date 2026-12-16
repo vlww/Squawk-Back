@@ -1,6 +1,9 @@
 import { detectChronicGroups, findRepeats, type ChronicGroup } from '../engine';
 import { ATA_TITLES, CHRONIC_LABEL, DISCLAIMER, LINK_TYPE, PROP_REPEAT } from './constants';
-import { enc, jira, JiraError, mapLimit } from './jira';
+import { enc, jira, JiraError, jiraOptional, mapLimit, searchAll } from './jira';
+import { refreshAll, refreshTail } from './cache';
+import { dueDateFor, formatCategory, parseCategory } from '../domain/mel';
+import { analyzeFixes } from '../domain/fixes';
 import { chronicTitle } from './title';
 import { issueFields, jiraDateTime, loadSquawks, toIso, toSquawk, type RepeatProperty, type Squawk } from './squawks';
 import { getConfig, type SetupState } from './store';
@@ -18,8 +21,32 @@ export async function checkNewSquawk(setup: SetupState, issueKey: string): Promi
   await normalizeFields(setup, issue, squawk);
   if (!squawk.tail || !squawk.ata) {
     await setRepeatProperty(squawk.key, { matches: [], checkedAt: new Date().toISOString() });
+    if (squawk.tail) await refreshTail(setup, squawk.tail);
     return;
   }
+  try {
+    await linkNewSquawk(setup, squawk);
+  } finally {
+    await refreshTail(setup, squawk.tail);
+  }
+}
+
+/** A Tech Log work item was edited or deleted: tidy fields and refresh caches. */
+export async function onSquawkChanged(setup: SetupState, issueKey: string, previousTails: string[] = []): Promise<void> {
+  const tails = new Set(previousTails.map((t) => t.trim().toUpperCase()).filter(Boolean));
+  const issue = await jiraOptional(
+    'GET',
+    `/rest/api/3/issue/${enc(issueKey)}?fields=${issueFields(setup.fieldIds).join(',')},project&properties=${PROP_REPEAT}`,
+  );
+  if (issue && String(issue.fields?.project?.id) === setup.projectId) {
+    const squawk = toSquawk(issue, setup);
+    if (String(issue.fields?.issuetype?.id) === setup.squawkTypeId) await normalizeFields(setup, issue, squawk);
+    if (squawk.tail) tails.add(squawk.tail);
+  }
+  for (const tail of tails) await refreshTail(setup, tail);
+}
+
+async function linkNewSquawk(setup: SetupState, squawk: Squawk): Promise<void> {
 
   const config = await getConfig();
   // Write-ups reported within the window were created within it too (or later).
@@ -33,7 +60,8 @@ export async function checkNewSquawk(setup: SetupState, issueKey: string): Promi
   const byKey = new Map(history.map((h) => [h.key, h]));
   const matched = matches.map((m) => byKey.get(m.id)!).filter(Boolean);
 
-  const existingChronic = matched.map((m) => m.repeat?.chronicKey).find(Boolean);
+  const live = await existingChronicKeys(setup);
+  const existingChronic = matched.map((m) => m.repeat?.chronicKey).find((k) => k && live.has(k));
   const total = matched.length + 1;
   if (matches.length === 0 || (!existingChronic && total < config.minOccurrences)) {
     await setRepeatProperty(squawk.key, {
@@ -55,6 +83,11 @@ export async function checkNewSquawk(setup: SetupState, issueKey: string): Promi
 export async function rescanAll(setup: SetupState, onProgress?: (done: number, total: number) => Promise<void>) {
   const config = await getConfig();
   const squawks = await loadSquawks(setup);
+  // Ignore pointers to Chronic Defects that were deleted (e.g. by a reset).
+  const live = await existingChronicKeys(setup);
+  for (const s of squawks) {
+    if (s.repeat?.chronicKey && !live.has(s.repeat.chronicKey)) s.repeat = { ...s.repeat, chronicKey: undefined };
+  }
   const groups: ChronicGroup[] = detectChronicGroups(squawks, config);
   const byKey = new Map(squawks.map((s) => [s.key, s]));
   let linked = 0;
@@ -66,6 +99,7 @@ export async function rescanAll(setup: SetupState, onProgress?: (done: number, t
     linked += members.length;
     if (onProgress) await onProgress(i + 1, groups.length);
   }
+  await refreshAll(setup);
   return { chronic: groups.length, linked };
 }
 
@@ -155,6 +189,7 @@ function chronicFields(setup: SetupState, members: Squawk[]) {
             ],
           })),
         },
+        ...insightBlocks(members, ata),
         para(DISCLAIMER),
       ],
     },
@@ -169,8 +204,13 @@ async function chronicMembers(setup: SetupState, chronicKey: string, tail: strin
   return all.filter((s) => s.repeat?.chronicKey === chronicKey || s.parentKey === chronicKey);
 }
 
+async function existingChronicKeys(setup: SetupState): Promise<Set<string>> {
+  const issues = await searchAll(`project = ${setup.projectId} AND issuetype = ${setup.chronicTypeId}`, ['summary'], [], 3000);
+  return new Set(issues.map((i) => i.key));
+}
+
 /** Store tail and ATA in canonical form so lookups by JQL match exactly. */
-async function normalizeFields(setup: SetupState, issue: any, squawk: Squawk): Promise<void> {
+export async function normalizeFields(setup: SetupState, issue: any, squawk: Squawk): Promise<void> {
   const ids = setup.fieldIds;
   const rawTail = issue.fields?.[ids.tail];
   const rawAta = issue.fields?.[ids.ata];
@@ -179,6 +219,14 @@ async function normalizeFields(setup: SetupState, issue: any, squawk: Squawk): P
   if (typeof rawAta === 'string' && squawk.ata && rawAta !== squawk.ata) fields[ids.ata] = squawk.ata;
   // Reported Date defaults to when the write-up was entered.
   if (!issue.fields?.[ids.reported] && squawk.created) fields[ids.reported] = jiraDateTime(toIso(squawk.created));
+  // MEL: tidy the category and derive the due date from it (A must be entered).
+  const rawCategory = issue.fields?.[ids.deferralCategory];
+  const category = parseCategory(typeof rawCategory === 'string' ? rawCategory : undefined);
+  if (category && rawCategory !== formatCategory(category)) fields[ids.deferralCategory] = formatCategory(category);
+  if (category && !issue.fields?.[ids.deferralDue]) {
+    const due = dueDateFor(category, squawk.reportedAt);
+    if (due) fields[ids.deferralDue] = due;
+  }
   if (Object.keys(fields).length) await jira('PUT', `/rest/api/3/issue/${enc(squawk.key)}`, { fields });
 }
 
@@ -201,6 +249,28 @@ async function linkRepeat(newer: string, older: string): Promise<void> {
     if (e instanceof JiraError && e.status === 400 && /already/i.test(e.body)) return;
     throw e;
   }
+}
+
+function insightBlocks(members: Squawk[], ata: string): any[] {
+  const a = analyzeFixes(members, ata);
+  const blocks: any[] = [];
+  if (a.patterns.length) {
+    blocks.push(heading('Fix effectiveness'));
+    blocks.push(bullets(a.patterns.map((p) => p.text)));
+  }
+  if (a.considerNext.length) {
+    blocks.push(heading('Consider next'));
+    blocks.push(bullets(a.considerNext));
+  }
+  return blocks;
+}
+
+function heading(text: string) {
+  return { type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text }] };
+}
+
+function bullets(items: string[]) {
+  return { type: 'bulletList', content: items.map((t) => ({ type: 'listItem', content: [para(t)] })) };
 }
 
 function para(text: string) {

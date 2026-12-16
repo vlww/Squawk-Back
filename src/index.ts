@@ -2,9 +2,10 @@ import Resolver from '@forge/resolver';
 import { Queue, type AsyncEvent } from '@forge/events';
 import type { DetectionConfig } from './engine';
 import { PROJECT_NAME } from './backend/constants';
-import { jira } from './backend/jira';
-import { loadSampleFleet } from './backend/loader';
-import { checkNewSquawk, rescanAll } from './backend/repeats';
+import { jira, JiraError } from './backend/jira';
+import { loadSampleFleet, resetSampleFleet } from './backend/loader';
+import { checkNewSquawk, onSquawkChanged, rescanAll } from './backend/repeats';
+import { refreshAll } from './backend/cache';
 import { ensureSetup } from './backend/setup';
 import { getConfig, getJob, getSetup, saveConfig, saveJob, updateJob, type JobKind } from './backend/store';
 import { getTrail } from './backend/trail';
@@ -48,7 +49,7 @@ resolver.define('getStatus', async () => {
 });
 
 resolver.define('startJob', async ({ payload, context }) => {
-  const kind: JobKind = payload?.kind === 'rescan' ? 'rescan' : 'load';
+  const kind: JobKind = payload?.kind === 'rescan' ? 'rescan' : payload?.kind === 'reset' ? 'reset' : 'load';
   const current = await getJob();
   if (current && (current.status === 'queued' || current.status === 'running')) {
     const age = Date.now() - Date.parse(current.startedAt);
@@ -92,6 +93,32 @@ export async function onIssueCreated(event: any) {
   }
 }
 
+/* ---------- Trigger: work item updated or deleted ---------- */
+
+export async function onIssueChanged(event: any) {
+  const key: string | undefined = event?.issue?.key;
+  if (!key) return;
+  const setup = await getSetup();
+  if (!setup) return;
+  const projectId = String(event?.issue?.fields?.project?.id ?? '');
+  if (projectId && projectId !== setup.projectId) return;
+  try {
+    const previousTails: string[] = [];
+    for (const item of event?.changelog?.items ?? []) {
+      if (item.fieldId === setup.fieldIds.tail && item.fromString) previousTails.push(item.fromString);
+    }
+    const eventTail = event?.issue?.fields?.[setup.fieldIds.tail];
+    if (typeof eventTail === 'string') previousTails.push(eventTail);
+    if (event?.eventType === 'avi:jira:deleted:issue' && !previousTails.length) {
+      await refreshAll(setup);
+      return;
+    }
+    await onSquawkChanged(setup, key, previousTails);
+  } catch (e) {
+    console.error(`Cache refresh failed for ${key}`, String(e));
+  }
+}
+
 /* ---------- Background jobs ---------- */
 
 export async function jobWorker(event: AsyncEvent) {
@@ -103,6 +130,8 @@ export async function jobWorker(event: AsyncEvent) {
     let result;
     if (body.kind === 'load') {
       result = await loadSampleFleet(setup, progress);
+    } else if (body.kind === 'reset') {
+      result = await resetSampleFleet(setup, progress);
     } else {
       await progress('Re-scanning the tech log', 20);
       result = await rescanAll(setup, (done, total) => progress(`Linking repeat defects (${done} of ${total})`, 20 + Math.round((79 * done) / Math.max(total, 1))));
@@ -110,6 +139,19 @@ export async function jobWorker(event: AsyncEvent) {
     await updateJob({ status: 'done', step: 'Done', progress: 100, finishedAt: new Date().toISOString(), result });
   } catch (e) {
     console.error('Job failed', e);
-    await updateJob({ status: 'error', step: 'Failed', error: e instanceof Error ? e.message : String(e), finishedAt: new Date().toISOString() });
+    await updateJob({ status: 'error', step: 'Failed', error: friendlyError(e), finishedAt: new Date().toISOString() });
   }
+}
+
+/** A message an admin can act on; details stay in the app logs. */
+function friendlyError(e: unknown): string {
+  if (e instanceof JiraError) {
+    if (e.status === 401 || e.status === 403) return 'Jira refused the request. Check that the app is installed with its permissions and that you are a Jira admin.';
+    if (e.status === 404) return 'A work item changed while the job was running. Run it again to pick up where it stopped.';
+    if (e.status === 429) return 'Jira is rate-limiting requests right now. Wait a minute and run it again.';
+    if (e.status >= 500) return 'Jira had a temporary problem. Run it again in a minute.';
+    return 'Jira rejected one of the changes. Run it again; if it keeps failing, check the app logs.';
+  }
+  const msg = e instanceof Error ? e.message : String(e);
+  return msg.length < 200 && !msg.includes('{') ? msg : 'Something unexpected went wrong. Run it again; finished work is kept.';
 }

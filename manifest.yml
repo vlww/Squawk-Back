@@ -13,6 +13,19 @@ modules:
         projectKey:
           - TLOG
           - SQWK
+  jira:issueContext:
+    - key: squawk-status
+      title: Squawk Back
+      label: Repeat status
+      icon: resource:assets;icon.svg
+      resource: context
+      resolver:
+        function: resolver
+      render: native
+      displayConditions:
+        projectKey:
+          - TLOG
+          - SQWK
   jira:adminPage:
     - key: squawk-admin
       title: Squawk Back
@@ -59,6 +72,13 @@ modules:
         - avi:jira:created:issue
       filter:
         ignoreSelf: true
+    - key: squawk-changed
+      function: on-issue-changed
+      events:
+        - avi:jira:updated:issue
+        - avi:jira:deleted:issue
+      filter:
+        ignoreSelf: true
 
   consumer:
     - key: job-consumer
@@ -70,6 +90,8 @@ modules:
       handler: index.handler
     - key: on-issue-created
       handler: index.onIssueCreated
+    - key: on-issue-changed
+      handler: index.onIssueChanged
     - key: job-worker
       handler: index.jobWorker
       timeoutSeconds: 900
@@ -79,6 +101,8 @@ resources:
     path: src/frontend/trail.tsx
   - key: admin
     path: src/frontend/admin.tsx
+  - key: context
+    path: src/frontend/context.tsx
   - key: assets
     path: assets
 

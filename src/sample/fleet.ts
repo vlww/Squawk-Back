@@ -11,6 +11,8 @@
  * All data is invented. No real airline, aircraft or crew data.
  */
 
+import { MEL_DAYS } from '../domain/mel';
+
 export type DeferralCategory = 'A' | 'B' | 'C' | 'D';
 export type SquawkStatus = 'open' | 'deferred' | 'closed';
 
@@ -27,7 +29,8 @@ export interface SampleSquawk {
   status: SquawkStatus;
   /** What maintenance did about it (absent while open). */
   correctiveAction?: string;
-  deferral?: { category: DeferralCategory; dueInDays: number };
+  /** dueInDays is derived from the MEL category (B 3, C 10, D 120 days from the report) unless A. */
+  deferral?: { category: DeferralCategory; dueInDays?: number };
   /** Planted repeat pattern this squawk belongs to, if any. */
   plantedGroup?: string;
   /** Why this record exists, for decoys. */
@@ -66,21 +69,27 @@ export const PLANTED_PATTERNS: PlantedPattern[] = [
         correctiveAction: 'Ops check on ground run normal. Could not duplicate.',
       },
       {
-        daysAgo: 17, station: 'SLC', status: 'closed',
+        daysAgo: 20, station: 'SLC', status: 'closed',
         summary: 'Left hydraulic pressure low light',
         description: 'Left hydraulic pressure low light illuminated on descent. L system gauge fluctuating 2400-2900 psi.',
-        correctiveAction: 'Replaced L system pressure transducer. Ops check good.',
+        correctiveAction: 'Replaced L hyd system pressure switch. Ops check good.',
       },
       {
-        daysAgo: 8, station: 'PHX', status: 'closed',
+        daysAgo: 14, station: 'PHX', status: 'closed',
         summary: 'L hyd caution illuminated',
         description: 'L hyd caution illuminated on takeoff roll, went out after gear up.',
-        correctiveAction: 'Inspected L engine-driven pump case drain filter, metal found. Replaced filter, leak check good.',
+        correctiveAction: 'Replaced L hyd system pressure switch. Leak check and ops check good.',
+      },
+      {
+        daysAgo: 8, station: 'DEN', status: 'closed',
+        summary: 'L HYD PRESS LO caution on descent',
+        description: 'L HYD PRESS LO caution on descent, pressure dropped to 2200 psi for 30 sec.',
+        correctiveAction: 'Cleaned and secured pressure switch connector. Ops check good.',
       },
       {
         daysAgo: 2, station: 'DEN', status: 'open',
         summary: 'L SYS HYD PRESS LO LT ON DURING TAXI',
-        description: 'L SYS HYD PRESS LO light on during taxi in. Fourth event this month per crew.',
+        description: 'L SYS HYD PRESS LO light on during taxi in. Fifth event this month per crew.',
       },
     ],
   },
@@ -106,7 +115,7 @@ export const PLANTED_PATTERNS: PlantedPattern[] = [
         daysAgo: 5, station: 'SEA', status: 'deferred',
         summary: 'R PACK FAULT LT ILLUM CLB',
         description: 'R PACK FAULT light illuminated in climb. Pack would not reset.',
-        deferral: { category: 'C', dueInDays: 5 },
+        deferral: { category: 'C' },
       },
     ],
   },
@@ -132,7 +141,7 @@ export const PLANTED_PATTERNS: PlantedPattern[] = [
         daysAgo: 3, station: 'LAS', status: 'deferred',
         summary: 'WXR FAIL MSG ON ND',
         description: 'WXR FAIL message on ND, radar not working in cruise.',
-        deferral: { category: 'C', dueInDays: 7 },
+        deferral: { category: 'C' },
       },
     ],
   },
@@ -190,7 +199,7 @@ export const PLANTED_PATTERNS: PlantedPattern[] = [
         daysAgo: 6, station: 'PHX', status: 'deferred',
         summary: 'Left bleed fault at top of descent',
         description: 'Left bleed fault light illuminated at top of descent.',
-        deferral: { category: 'C', dueInDays: 4 },
+        deferral: { category: 'C' },
       },
     ],
   },
@@ -216,7 +225,7 @@ export const PLANTED_PATTERNS: PlantedPattern[] = [
         daysAgo: 7, station: 'OAK', status: 'deferred',
         summary: 'Rear lav lighting inoperative',
         description: 'Rear lavatory lighting inoperative. Lav placarded.',
-        deferral: { category: 'D', dueInDays: 9 },
+        deferral: { category: 'D' },
       },
     ],
   },
@@ -248,7 +257,7 @@ export const PLANTED_PATTERNS: PlantedPattern[] = [
         daysAgo: 1, station: 'SLC', status: 'deferred',
         summary: 'Fwd PA handset intermittent',
         description: 'Forward PA handset intermittent, cuts out mid announcement.',
-        deferral: { category: 'C', dueInDays: 9 },
+        deferral: { category: 'C' },
       },
     ],
   },
@@ -268,13 +277,13 @@ export const PLANTED_PATTERNS: PlantedPattern[] = [
         daysAgo: 18, station: 'DEN', status: 'closed',
         summary: 'Right windshield heat fail light',
         description: 'Right windshield heat fail light on in climb.',
-        correctiveAction: 'Replaced R windshield heat controller.',
+        correctiveAction: 'Reset R windshield heat circuit breaker. Ops check good.',
       },
       {
         daysAgo: 10, station: 'BOI', status: 'deferred',
         summary: 'R WSHLD HT FAIL',
         description: 'R WSHLD HT FAIL light, no heat on R windshield.',
-        deferral: { category: 'C', dueInDays: 2 },
+        deferral: { category: 'C' },
       },
     ],
   },
@@ -433,8 +442,9 @@ function buildFleet(): SampleSquawk[] {
         status = 'open';
       } else if (daysAgo <= 9 && roll < 0.7) {
         status = 'deferred';
-        const category: DeferralCategory = rand() < 0.75 ? 'C' : 'D';
-        deferral = { category, dueInDays: 1 + Math.floor(rand() * (category === 'C' ? 9 : 30)) };
+        const r = rand();
+        const category: DeferralCategory = r < 0.3 ? 'B' : r < 0.85 ? 'C' : 'D';
+        deferral = { category };
       }
       out.push({
         key: `oneoff-${tail}-${idx + 1}`,
@@ -452,6 +462,11 @@ function buildFleet(): SampleSquawk[] {
     }
   });
 
+  for (const s of out) {
+    if (s.deferral && s.deferral.category !== 'A') {
+      s.deferral = { ...s.deferral, dueInDays: MEL_DAYS[s.deferral.category] - s.daysAgo };
+    }
+  }
   return out.sort((a, b) => b.daysAgo - a.daysAgo || a.key.localeCompare(b.key));
 }
 
