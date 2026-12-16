@@ -25,3 +25,4 @@ npm-debug.log*
 
 # forge local state
 /.forge/
+/marketplace/raw/

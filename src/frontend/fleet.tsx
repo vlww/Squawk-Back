@@ -63,13 +63,13 @@ const tileWarning = xcss({
   ':hover': { backgroundColor: 'color.background.warning.hovered' },
 });
 
-const CELL = '38px';
+const CELL = '32px';
 const cellBase = {
   width: CELL,
-  height: '32px',
+  height: '28px',
   borderRadius: 'border.radius.100',
   textAlign: 'center',
-  paddingBlock: 'space.075',
+  paddingBlock: 'space.050',
   borderStyle: 'solid',
   borderWidth: 'border.width',
   borderColor: 'color.border.inverse',
@@ -187,8 +187,8 @@ function HeatMap({ view }: { view: Ready }) {
         </Inline>
 
         <Box xcss={heatScroll}>
-        <Stack space="space.050">
-          <Inline space="space.050" alignBlock="end">
+        <Stack space="space.025">
+          <Inline space="space.025" alignBlock="end">
             <Box xcss={tailCol}>
               <Text size="small" color="color.text.subtle">
                 Aircraft
@@ -205,7 +205,7 @@ function HeatMap({ view }: { view: Ready }) {
             ))}
           </Inline>
           {view.rows.map((r) => (
-            <Inline key={r.tail} space="space.050" alignBlock="center">
+            <Inline key={r.tail} space="space.025" alignBlock="center">
               <Box xcss={tailCol}>
                 <Tooltip content={`${r.writeUps30d} write-ups in the last 30 days`}>
                   <Pressable xcss={linkish} onClick={go(r.href)}>
