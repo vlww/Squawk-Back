@@ -86,6 +86,8 @@ npm run build:ui  # Custom UI bundles → static/
 forge deploy && forge install   # after `forge login`
 ```
 
+The same code ships as two Forge apps: the one judges install by link (the id in `manifest.yml`) and the Marketplace listing (id in `scripts/marketplace-app-id`). `scripts/forge-app.sh marketplace deploy` deploys the Marketplace copy to production. It also works with `install`, `uninstall -i <id>` and `install list`. The script swaps the app id only while the command runs and always restores `manifest.yml`.
+
 ## Disclaimer
 
 Squawk Back is **decision support** for spotting repeat defects. It is **not a certified maintenance record system**. Always follow your approved maintenance program. All sample data is fictional.
