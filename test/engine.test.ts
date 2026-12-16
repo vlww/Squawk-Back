@@ -170,3 +170,17 @@ describe('sample fleet end to end', () => {
     expect(detectChronicGroups(records)).toEqual(groups);
   });
 });
+
+describe('chronic title', () => {
+  it('prefers plain English over shorthand', async () => {
+    const { chronicTitle } = await import('../src/backend/title');
+    expect(
+      chronicTitle([
+        { summary: 'HYD PRESS LO L SYS' },
+        { summary: 'Left hydraulic pressure low light' },
+        { summary: 'L hyd caution illuminated' },
+        { summary: 'L SYS HYD PRESS LO LT ON DURING TAXI' },
+      ]),
+    ).toBe('Left hydraulic pressure low light');
+  });
+});

@@ -44,8 +44,14 @@ export async function resolveFieldIds(): Promise<FieldIds> {
   const fields = await jira<any[]>('GET', '/rest/api/3/field');
   const ids: Partial<FieldIds> = {};
   for (const [name, key] of Object.entries(FIELD_KEYS) as Array<[FieldName, string]>) {
-    const match = fields.find((f) => typeof f.schema?.custom === 'string' && f.schema.custom.endsWith(`/static/${key}`));
+    const match = fields.find(
+      (f) =>
+        (typeof f.schema?.custom === 'string' && f.schema.custom.endsWith(`/static/${key}`)) ||
+        (typeof f.key === 'string' && f.key.endsWith(`__${key}`)),
+    );
     if (!match) {
+      const ours = fields.filter((f) => String(f.key ?? '').includes('__') || String(f.schema?.custom ?? '').includes('extension/'));
+      console.warn(`Field ${key} not found among ${fields.length} fields; app fields seen:`, JSON.stringify(ours.map((f) => [f.id, f.key, f.schema?.custom])));
       throw new Error(`Custom field "${key}" is not available yet. Wait a minute after installing and try again.`);
     }
     ids[name] = match.id;

@@ -1,6 +1,7 @@
 import { detectChronicGroups, findRepeats, type ChronicGroup } from '../engine';
 import { ATA_TITLES, CHRONIC_LABEL, DISCLAIMER, LINK_TYPE, PROP_REPEAT } from './constants';
 import { enc, jira, JiraError, mapLimit } from './jira';
+import { chronicTitle } from './title';
 import { issueFields, jiraDateTime, loadSquawks, toSquawk, type RepeatProperty, type Squawk } from './squawks';
 import { getConfig, type SetupState } from './store';
 
@@ -160,17 +161,6 @@ function chronicFields(setup: SetupState, members: Squawk[]) {
     [ids.ata]: ata,
     [ids.reported]: jiraDateTime(first.reportedAt),
   };
-}
-
-/**
- * A readable name for the fault. Prefer a plain-English write-up over
- * all-caps shorthand, and the shortest of those.
- */
-export function chronicTitle(members: Pick<Squawk, 'summary'>[]): string {
-  const plain = members.map((m) => m.summary.trim()).filter((s) => /[a-z]/.test(s));
-  const pool = plain.length ? plain : members.map((m) => m.summary.trim());
-  const best = [...pool].sort((a, b) => a.length - b.length)[0] ?? 'Repeat defect';
-  return best.charAt(0).toUpperCase() + best.slice(1);
 }
 
 async function chronicMembers(setup: SetupState, chronicKey: string): Promise<Squawk[]> {

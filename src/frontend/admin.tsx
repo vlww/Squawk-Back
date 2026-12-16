@@ -85,7 +85,6 @@ function App() {
     <Box xcss={page}>
       <Stack space="space.300">
         <Stack space="space.100">
-          <Heading size="large">Squawk Back</Heading>
           <Text color="color.text.subtle">
             Catches repeat aircraft defects written up in different words, so chronic faults get a root-cause fix instead of
             another reset.
