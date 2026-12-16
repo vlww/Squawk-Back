@@ -11,7 +11,7 @@ import {
   type FieldName,
 } from './constants';
 import api, { assumeTrustedRoute, getAppContext } from '@forge/api';
-import { CHRONIC_TYPE_PNG, SQUAWK_TYPE_PNG } from './avatars';
+import { CHRONIC_TYPE_PNG, ICON_VERSION, SQUAWK_TYPE_PNG } from './avatars';
 import { enc, jira, JiraError, jiraOptional } from './jira';
 import { getSetup, saveSetup, type SetupState } from './store';
 
@@ -146,7 +146,8 @@ async function ensureChronicType(): Promise<any> {
  */
 async function ensureTypeIcon(type: any, pngBase64: string, done: Record<string, number>): Promise<void> {
   const id = String(type.id);
-  if (done[id]) return;
+  const doneKey = `${id}:v${ICON_VERSION}`;
+  if (done[doneKey]) return;
   try {
     const res = await api
       .asApp()
@@ -159,7 +160,7 @@ async function ensureTypeIcon(type: any, pngBase64: string, done: Record<string,
     if (!res.ok) throw new Error(`avatar upload ${res.status}: ${text.slice(0, 200)}`);
     const avatarId = Number(JSON.parse(text).id);
     await jira('PUT', `/rest/api/3/issuetype/${enc(id)}`, { avatarId });
-    done[id] = avatarId;
+    done[doneKey] = avatarId;
   } catch (e) {
     console.warn('Could not set work type icon', id, String(e));
   }

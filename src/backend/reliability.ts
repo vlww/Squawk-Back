@@ -10,6 +10,9 @@ import { getSetup } from './store';
 
 export interface FleetChronicRow {
   key: string;
+  occurrences: number;
+  failedFixes: number;
+  next?: string;
   tail: string;
   ata: string;
   summary: string;
@@ -21,6 +24,8 @@ export interface FleetChronicRow {
 
 export interface FleetDeferralRow {
   key: string;
+  /** Due date (YYYY-MM-DD). The browser works out overdue/due-soon in the viewer's own timezone. */
+  due: string;
   tail: string;
   ata: string;
   summary: string;
@@ -52,7 +57,7 @@ export type FleetView =
       projectKey: string;
       updatedAt: string;
       stats: Pick<FleetHealth, 'aircraft' | 'writeUps' | 'writeUps30d' | 'repeatRate30d' | 'openChronic' | 'overdueDeferrals' | 'dueSoonDeferrals'>;
-      links: { repeats: string; chronic: string; overdue: string; dueSoon: string; all: string };
+      links: { repeats: string; chronic: string; all: string; deferralBase: string; deferralField: string };
       atas: Array<{ ata: string; title: string; href: string; openChronic: number }>;
       rows: FleetRow[];
       max: number;
@@ -76,9 +81,6 @@ export async function getFleetView(today = new Date()): Promise<FleetView> {
   const base = `project = ${setup.projectKey} AND issuetype = ${setup.squawkTypeId}`;
   const order = ` ORDER BY ${cf(f.reported)} DESC`;
   const open = 'statusCategory != Done';
-  // Explicit dates (UTC, as the MEL rules count days) so the search matches the tile.
-  const day0 = today.toISOString().slice(0, 10);
-  const day3 = new Date(today.getTime() + 3 * 86_400_000).toISOString().slice(0, 10);
 
   const cellIndex = new Map(health.heat.cells.map((c) => [`${c.tail}|${c.ata}`, c]));
   const chronics = chronicDefects(fleet, {}, today);
@@ -100,7 +102,7 @@ export async function getFleetView(today = new Date()): Promise<FleetView> {
   }));
 
   const chapterStats = new Map(health.chapters.map((c) => [c.ata, c]));
-  const deferrals = openDeferrals(fleet, 7, today);
+  const deferrals = openDeferrals(fleet, undefined, today);
   const updatedAt = fleet.map((t) => t.updatedAt).sort().at(-1) ?? today.toISOString();
 
   return {
@@ -120,8 +122,8 @@ export async function getFleetView(today = new Date()): Promise<FleetView> {
       all: search(`${base}${order}`),
       repeats: search(`${base} AND issueLinkType = ${q(LINK_TYPE.name)} AND ${cf(f.reported)} >= -30d${order}`),
       chronic: search(`project = ${setup.projectKey} AND issuetype = ${setup.chronicTypeId} AND ${open} ORDER BY updated DESC`),
-      overdue: search(`${base} AND ${open} AND ${cf(f.deferralDue)} < ${q(day0)} ORDER BY ${cf(f.deferralDue)} ASC`),
-      dueSoon: search(`${base} AND ${open} AND ${cf(f.deferralDue)} >= ${q(day0)} AND ${cf(f.deferralDue)} <= ${q(day3)} ORDER BY ${cf(f.deferralDue)} ASC`),
+      deferralBase: `${base} AND ${open}`,
+      deferralField: cf(f.deferralDue),
     },
     atas: health.heat.atas.map((ata) => ({
       ata,
@@ -132,10 +134,11 @@ export async function getFleetView(today = new Date()): Promise<FleetView> {
     rows,
     max: health.heat.max,
     chronics: chronics
-      .filter((c) => c.open)
-      .slice(0, 6)
       .map((c) => ({
         key: c.key,
+        occurrences: c.occurrences,
+        failedFixes: c.fixes.failedFixes,
+        next: c.fixes.considerNext[0],
         tail: c.tail,
         ata: c.ata,
         summary: c.summary,
@@ -144,8 +147,9 @@ export async function getFleetView(today = new Date()): Promise<FleetView> {
         open: c.open,
         lastReported: c.lastReported,
       })),
-    deferrals: deferrals.slice(0, 8).map((d) => ({
+    deferrals: deferrals.map((d) => ({
       key: d.key,
+      due: d.due,
       tail: d.tail,
       ata: d.ata,
       summary: d.summary,

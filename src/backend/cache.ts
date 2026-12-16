@@ -17,6 +17,30 @@ const PREFIX = 'tail:';
 const MAX_PER_TAIL = 400;
 
 const keyFor = (tail: string) => `${PREFIX}${normalizeTail(tail)}`;
+/** Work item key → tail, so the panel can find its cache without a Jira read. */
+const IX = 'ix:';
+
+async function writeIndex(cache: TailCache): Promise<void> {
+  const keys = [...cache.squawks.map((s) => s.key), ...cache.chronics.map((c) => c.key)];
+  for (let i = 0; i < keys.length; i += 20) {
+    try {
+      await kvs.batchSet(keys.slice(i, i + 20).map((k) => ({ key: IX + k, value: cache.tail })));
+    } catch (e) {
+      console.warn('index write failed', String(e));
+      return;
+    }
+  }
+}
+
+/** The cached aircraft a work item belongs to, from Forge storage only. */
+export async function cachedTailFor(issueKey: string): Promise<TailCache | undefined> {
+  const tail = await kvs.get<string>(IX + issueKey);
+  if (!tail) return undefined;
+  const cache = await kvs.get<TailCache>(keyFor(tail));
+  if (!cache || cache.version !== VERSION) return undefined;
+  const known = cache.squawks.some((s) => s.key === issueKey) || cache.chronics.some((c) => c.key === issueKey);
+  return known ? cache : undefined;
+}
 
 function toCached(s: Squawk): CachedSquawk {
   return {
@@ -71,6 +95,7 @@ export async function refreshTail(setup: SetupState, rawTail: string): Promise<T
   }
   const cache = build(tail, squawks, chronics, setup);
   await kvs.set(keyFor(tail), cache);
+  await writeIndex(cache);
   return cache;
 }
 
@@ -91,7 +116,9 @@ export async function refreshAll(setup: SetupState): Promise<number> {
   }
   for (const [tail, list] of tails) {
     const own = chronics.filter((c) => normalizeTail(String(c.fields[setup.fieldIds.tail] ?? '')) === tail);
-    await kvs.set(keyFor(tail), build(tail, list, own, setup));
+    const cache = build(tail, list, own, setup);
+    await kvs.set(keyFor(tail), cache);
+    await writeIndex(cache);
   }
   return tails.size;
 }
@@ -102,11 +129,13 @@ export async function getTailCache(setup: SetupState, tail: string): Promise<{ c
   return { cache: await refreshTail(setup, tail), fresh: true };
 }
 
-async function listTailKeys(): Promise<string[]> {
+const listTailKeys = () => listKeys(PREFIX);
+
+async function listKeys(prefix: string): Promise<string[]> {
   const keys: string[] = [];
   let cursor: string | undefined;
   do {
-    let q = kvs.query().where('key', WhereConditions.beginsWith(PREFIX)).limit(100);
+    let q = kvs.query().where('key', WhereConditions.beginsWith(prefix)).limit(100);
     if (cursor) q = q.cursor(cursor);
     const page = await q.getMany<TailCache>();
     keys.push(...page.results.map((r) => r.key));
@@ -133,4 +162,5 @@ export async function getFleet(setup: SetupState): Promise<TailCache[]> {
 
 export async function clearCache(): Promise<void> {
   for (const key of await listTailKeys()) await kvs.delete(key);
+  for (const key of await listKeys(IX)) await kvs.delete(key);
 }

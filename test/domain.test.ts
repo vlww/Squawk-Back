@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analyzeFixes, classifyFix, replacedComponent, type Occurrence } from '../src/domain/fixes';
-import { daysUntil, deferralLabel, deferralState, dueDateFor, parseCategory } from '../src/domain/mel';
+import { daysUntil, deferralLabel, deferralState, dueDateFor, localDay, localToday, parseCategory } from '../src/domain/mel';
 import { PLANTED_PATTERNS, SAMPLE_SQUAWKS } from '../src/sample/fleet';
 
 const TODAY = new Date('2026-12-15T12:00:00Z');
@@ -130,5 +130,15 @@ describe('engineering review flag', () => {
       TODAY,
     );
     expect(a.escalate).toBe(false);
+  });
+});
+
+describe('local dates', () => {
+  it('uses the local calendar date, not UTC', () => {
+    // 11pm on the 15th local time is still the 15th
+    const late = new Date(2026, 11, 15, 23, 30);
+    expect(localToday(late).toISOString().slice(0, 10)).toBe('2026-12-15');
+    expect(localDay(0, late)).toBe('2026-12-15');
+    expect(localDay(3, late)).toBe('2026-12-18');
   });
 });

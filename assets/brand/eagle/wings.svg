@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
+  <!-- original low-poly spread-wing eagle -->
+  <g>
+    <polygon points="292,170 40,40 84,120" fill="#FFFFFF"/>
+    <polygon points="292,170 84,120 70,160" fill="#EDE3FC"/>
+    <polygon points="292,184 70,160 112,200" fill="#E0D0F9"/>
+    <polygon points="292,196 112,200 96,232" fill="#D3BEF5"/>
+    <polygon points="292,206 96,232 146,258" fill="#C6ACF1"/>
+    <polygon points="292,216 146,258 136,288" fill="#B99AED"/>
+    <polygon points="292,226 136,288 196,296" fill="#AC89E8"/>
+    <polygon points="348,170 600,40 556,120" fill="#FFFFFF"/>
+    <polygon points="348,170 556,120 570,160" fill="#EDE3FC"/>
+    <polygon points="348,184 570,160 528,200" fill="#E0D0F9"/>
+    <polygon points="348,196 528,200 544,232" fill="#D3BEF5"/>
+    <polygon points="348,206 544,232 494,258" fill="#C6ACF1"/>
+    <polygon points="348,216 494,258 504,288" fill="#B99AED"/>
+    <polygon points="348,226 504,288 444,296" fill="#AC89E8"/>
+    <polygon points="286,166 354,166 366,262 320,250" fill="#E6D9FA"/>
+    <polygon points="286,166 320,250 274,262" fill="#F6F0FF"/>
+    <polygon points="274,262 320,250 366,262 320,380" fill="#CDB6F2"/>
+    <polygon points="296,120 340,112 354,166 286,166" fill="#FFFFFF"/>
+    <polygon points="296,120 270,130 262,150 284,146" fill="#FFB703"/>
+    <polygon points="262,150 284,146 286,160" fill="#E08E00"/>
+    <polygon points="300,128 322,124 312,134" fill="#2A1052"/>
+  </g>
+</svg>

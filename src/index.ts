@@ -22,7 +22,7 @@ const resolver = new Resolver();
 resolver.define('getTrail', async ({ context }) => {
   const key = context.extension?.issue?.key;
   if (!key) return { mode: 'other' };
-  return getTrail(key);
+  return getTrail(key, context.extension?.project?.key);
 });
 
 /* ---------- Fleet Reliability page ---------- */
@@ -56,7 +56,11 @@ resolver.define('getStatus', async () => {
   };
 });
 
+/** Jobs and settings change data, so only the admin page may call them. */
+const fromAdmin = (context: any) => String(context?.moduleKey ?? '') === 'squawk-admin';
+
 resolver.define('startJob', async ({ payload, context }) => {
+  if (!fromAdmin(context)) return { ok: false, message: 'Only a Jira admin can run this, from the Squawk Back admin page.' };
   const kind: JobKind = payload?.kind === 'rescan' ? 'rescan' : payload?.kind === 'reset' ? 'reset' : 'load';
   const current = await getJob();
   if (current && (current.status === 'queued' || current.status === 'running')) {
@@ -68,7 +72,8 @@ resolver.define('startJob', async ({ payload, context }) => {
   return { ok: true };
 });
 
-resolver.define('saveConfig', async ({ payload }) => {
+resolver.define('saveConfig', async ({ payload, context }) => {
+  if (!fromAdmin(context)) return { ok: false, message: 'Only a Jira admin can change settings.' };
   const c = payload as Partial<DetectionConfig>;
   const threshold = Number(c.threshold);
   const windowDays = Number(c.windowDays);

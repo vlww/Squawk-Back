@@ -4,10 +4,9 @@ modules:
       title: Squawk Trail
       description: Related write-ups, fixes tried and repeat status for this aircraft
       icon: resource:assets;icon.svg
-      resource: trail
+      resource: panel
       resolver:
         function: resolver
-      render: native
       viewportSize: large
       displayConditions:
         projectKey:
@@ -28,13 +27,12 @@ modules:
           - SQWK
   jira:globalPage:
     - key: fleet-reliability
-      title: Fleet Reliability
+      title: Squawk Back
       icon: resource:assets;icon.svg
-      resource: fleet
+      resource: home
       resolver:
         function: resolver
-      render: native
-      layout: native
+      layout: basic
   jira:adminPage:
     - key: squawk-admin
       title: Squawk Back
@@ -47,8 +45,8 @@ modules:
   rovo:agent:
     - key: squawk-box
       name: Squawk Box
+      icon: resource:assets;squawk-box.svg
       description: Aircraft reliability assistant for the Tech Log. Finds repeat and chronic defects, shows what fixes were tried, and flags MEL deferrals coming due.
-      icon: resource:assets;icon.svg
       conversationStarters:
         - Which aircraft have chronic defects right now?
         - What's been tried on N403SB's hydraulic problem?
@@ -209,10 +207,10 @@ modules:
       timeoutSeconds: 900
 
 resources:
-  - key: trail
-    path: src/frontend/trail.tsx
-  - key: fleet
-    path: src/frontend/fleet.tsx
+  - key: panel
+    path: static/panel
+  - key: home
+    path: static/home
   - key: admin
     path: src/frontend/admin.tsx
   - key: context

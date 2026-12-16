@@ -124,7 +124,10 @@ async function applyGroup(setup: SetupState, group: GroupInput): Promise<string>
     allMembers = [...members, ...existing.filter((e) => !seen.has(e.key))].sort(
       (a, b) => Date.parse(a.reportedAt) - Date.parse(b.reportedAt),
     );
-    await jira('PUT', `/rest/api/3/issue/${enc(group.chronicKey)}`, { fields: chronicFields(setup, allMembers) });
+    await jira('PUT', `/rest/api/3/issue/${enc(group.chronicKey)}`, {
+      fields: chronicFields(setup, allMembers),
+      update: { labels: [{ add: CHRONIC_LABEL }] },
+    });
   }
 
   await mapLimit(members, 4, async (m) => {
@@ -174,6 +177,12 @@ function chronicFields(setup: SetupState, members: Squawk[]) {
       type: 'doc',
       version: 1,
       content: [
+        {
+          type: 'heading',
+          attrs: { level: 2 },
+          content: [{ type: 'text', text: `Chronic defect: ${first.tail} · ${chapter}` }],
+        },
+        para(`Repeat defect · same fault on the same aircraft · ${members.length} write-ups · tracked by Squawk Back`),
         para(
           `Squawk Back found ${members.length} write-ups of the same fault on ${first.tail} (${chapter}) between ${fmtDate(first.reportedAt)} and ${fmtDate(last.reportedAt)}.`,
         ),

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 60 432 400"><g transform="translate(250 262) scale(1.2) translate(-275 -284)">
+    <!-- crest and crown facets -->
+    <polygon points="205,168 268,148 250,205" fill="#FFFFFF"/>
+    <polygon points="268,148 342,150 250,205" fill="#F4ECFF"/>
+    <polygon points="342,150 300,220 250,205" fill="#E6D9FA"/>
+    <polygon points="342,150 430,182 376,204 300,220" fill="#D9C6F7"/>
+    <polygon points="376,204 440,262 372,250 300,220" fill="#C8AEF1"/>
+    <polygon points="372,250 392,338 330,282" fill="#B795EB"/>
+    <polygon points="300,220 372,250 330,282 270,270" fill="#DDCBF8"/>
+    <!-- cheek -->
+    <polygon points="205,168 250,205 270,270 214,282 204,224" fill="#F8F3FF"/>
+    <!-- neck blades -->
+    <polygon points="270,270 330,282 304,410 284,320" fill="#CBB3F3"/>
+    <polygon points="214,282 270,270 278,322 252,420 244,318" fill="#E2D3FA"/>
+    <polygon points="204,226 214,282 236,320 198,402 192,320" fill="#F1E8FE"/>
+    <!-- beak -->
+    <polygon points="205,168 150,176 112,206 110,244 128,224 162,214 204,226" fill="#FFB703"/>
+    <polygon points="205,168 150,176 172,198" fill="#FFD166"/>
+    <polygon points="162,214 204,226 198,240 152,232" fill="#E08E00"/>
+    <!-- eye -->
+    <polygon points="226,198 282,182 262,206" fill="#2A1052"/>
+    <circle cx="254" cy="197" r="5.5" fill="#FFB703"/>
+  </g></svg>

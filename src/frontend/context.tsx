@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
+  Box,
   Button,
   Inline,
   Link,
@@ -13,7 +14,10 @@ import ForgeReconciler, {
   Spinner,
   Stack,
   Text,
+  xcss,
 } from '@forge/react';
+import { rovo } from '@forge/bridge';
+import { localizeTrail } from '../shared/localize';
 import type { Trail, TrailReady } from '../shared/types';
 import { call } from './call';
 import { chapterLabel, DeferralLozenge, RepeatLozenge, TrailBody } from './ui/trail-view';
@@ -24,7 +28,7 @@ function App() {
 
   useEffect(() => {
     call<Trail>('getTrail')
-      .then(setTrail)
+      .then((t) => setTrail(t.mode === 'squawk' || t.mode === 'chronic' ? localizeTrail(t) : t))
       .catch(() => setTrail({ mode: 'error', message: 'Could not load repeat status. Refresh to try again.' }));
   }, []);
 
@@ -62,10 +66,28 @@ function App() {
   );
 }
 
+const brand = xcss({
+  padding: 'space.150',
+  borderRadius: 'border.radius.200',
+  backgroundColor: 'color.background.accent.purple.subtlest',
+  borderLeftWidth: 'border.width.outline',
+  borderLeftStyle: 'solid',
+  borderLeftColor: 'color.border.accent.purple',
+});
+
+function askSquawkBox(trail: TrailReady) {
+  const prompt =
+    trail.repeatStatus === 'first'
+      ? `What's the recent history of ${trail.tail}?`
+      : `What's been tried on ${trail.tail}'s ATA ${trail.ata} problem?`;
+  rovo.open({ type: 'forge', agentKey: 'squawk-box', agentName: 'Squawk Box', prompt }).catch(() => undefined);
+}
+
 function Glance({ trail, onOpen }: { trail: TrailReady; onOpen: () => void }) {
   const isChronic = trail.mode === 'chronic';
   const detail = trail.badge.includes('·') ? trail.badge.split('·')[1].trim() : undefined;
   return (
+    <Box xcss={brand}>
     <Stack space="space.150">
       <Inline space="space.100" alignBlock="center" shouldWrap>
         <RepeatLozenge status={trail.repeatStatus} />
@@ -91,7 +113,7 @@ function Glance({ trail, onOpen }: { trail: TrailReady; onOpen: () => void }) {
 
       {trail.fixes?.escalate && (
         <Inline space="space.100" alignBlock="center">
-          <Lozenge appearance="removed">Engineering review</Lozenge>
+          <Lozenge appearance="moved">Engineering review</Lozenge>
           <Text size="small" color="color.text.subtle">
             {trail.fixes.failedFixes > 0 ? `${trail.fixes.failedFixes} fixes did not hold` : 'Recurring fault'}
           </Text>
@@ -107,7 +129,11 @@ function Glance({ trail, onOpen }: { trail: TrailReady; onOpen: () => void }) {
       <Button appearance="default" onClick={onOpen} shouldFitContainer>
         {trail.group.length > 1 ? 'Open full Squawk Trail' : `View ${trail.tail} history`}
       </Button>
+      <Button appearance="discovery" onClick={() => askSquawkBox(trail)} shouldFitContainer>
+        Ask Squawk Box
+      </Button>
     </Stack>
+    </Box>
   );
 }
 

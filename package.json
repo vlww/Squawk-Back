@@ -6,8 +6,10 @@
   "license": "UNLICENSED",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "lint": "forge lint"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p ui",
+    "lint": "forge lint",
+    "build:ui": "node ui/build.mjs",
+    "deploy": "npm run build:ui && forge deploy"
   },
   "dependencies": {
     "@forge/api": "^8.6.0",
@@ -16,11 +18,14 @@
     "@forge/kvs": "^2.1.4",
     "@forge/react": "^12.6.1",
     "@forge/resolver": "^2.0.2",
-    "react": "^18.3.1"
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
     "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "esbuild": "^0.28.2",
     "typescript": "^5.9.3",
     "vitest": "^3.2.7"
   }

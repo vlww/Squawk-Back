@@ -2,7 +2,7 @@ import { similarity } from '../engine';
 import { analyzeFixes } from '../domain/fixes';
 import { deferralLabel, deferralState } from '../domain/mel';
 import type { CachedSquawk, TailCache, Trail, TrailItem, TrailReady } from '../shared/types';
-import { getTailCache } from './cache';
+import { cachedTailFor, getTailCache } from './cache';
 import { ATA_TITLES, DISCLAIMER, PROP_REPEAT } from './constants';
 import { enc, jira, JiraError } from './jira';
 import { issueFields, toSquawk, type Squawk } from './squawks';
@@ -10,10 +10,19 @@ import { getConfig, getSetup } from './store';
 
 const DAY = 86_400_000;
 
-export async function getTrail(issueKey: string): Promise<Trail> {
+export async function getTrail(issueKey: string, projectKey?: string): Promise<Trail> {
   try {
     const setup = await getSetup();
     if (!setup) return { mode: 'not-ready' };
+    if (projectKey && projectKey !== setup.projectKey) return { mode: 'other' };
+
+    // Fast path: Forge storage only (index → aircraft cache), no Jira read.
+    const [cachedTail, config] = await Promise.all([cachedTailFor(issueKey), getConfig()]);
+    if (cachedTail) {
+      const fromCache = selfFromCache(cachedTail, issueKey);
+      if (fromCache) return buildTrail(fromCache.self, fromCache.isChronic, cachedTail, config.windowDays, true);
+    }
+
     const issue = await jira(
       'GET',
       `/rest/api/3/issue/${enc(issueKey)}?fields=${issueFields(setup.fieldIds).join(',')},project&properties=${PROP_REPEAT}`,
@@ -24,10 +33,7 @@ export async function getTrail(issueKey: string): Promise<Trail> {
       return { mode: 'other' };
     }
     const self = toSquawk(issue, setup);
-    const [config, { cache, fresh }] = await Promise.all([
-      getConfig(),
-      self.tail ? getTailCache(setup, self.tail) : Promise.resolve({ cache: undefined, fresh: false }),
-    ]);
+    const { cache, fresh } = self.tail ? await getTailCache(setup, self.tail) : { cache: undefined, fresh: false };
     return buildTrail(self, isChronic, cache, config.windowDays, !fresh);
   } catch (e) {
     console.error('getTrail failed', issueKey, String(e));
@@ -37,6 +43,33 @@ export async function getTrail(issueKey: string): Promise<Trail> {
         : 'Squawk Trail could not load right now. Refresh the page to try again.';
     return { mode: 'error', message };
   }
+}
+
+/** Rebuild the viewed work item from the cache (the cache holds every field the trail needs). */
+export function selfFromCache(cache: TailCache, key: string): { self: Squawk; isChronic: boolean } | undefined {
+  const s = cache.squawks.find((x) => x.key === key);
+  if (s) {
+    return {
+      isChronic: false,
+      self: {
+        id: s.key, key: s.key, tail: cache.tail, ata: s.ata, text: s.summary, summary: s.summary, reportedAt: s.reportedAt,
+        status: s.status, statusCategory: s.statusCategory, station: s.station, deferralCategory: s.deferralCategory,
+        deferralDue: s.deferralDue, correctiveAction: s.correctiveAction, created: s.reportedAt, links: [],
+        repeat: s.matches || s.chronicKey ? { matches: s.matches ?? [], chronicKey: s.chronicKey, checkedAt: cache.updatedAt } : undefined,
+      },
+    };
+  }
+  const c = cache.chronics.find((x) => x.key === key);
+  if (!c) return undefined;
+  const first = cache.squawks.find((x) => x.key === c.members[0]);
+  return {
+    isChronic: true,
+    self: {
+      id: c.key, key: c.key, tail: cache.tail, ata: c.ata, text: c.summary, summary: c.summary,
+      reportedAt: first?.reportedAt ?? cache.updatedAt, status: c.status, statusCategory: c.statusCategory,
+      created: first?.reportedAt ?? cache.updatedAt, links: [],
+    },
+  };
 }
 
 /** Pure assembly of the trail from the cached aircraft history. */

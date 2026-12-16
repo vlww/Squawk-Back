@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="26" fill="#C9372C"/>
+  <!-- faceted hooked talon -->
+  <polygon points="26,34 62,20 66,50 40,56" fill="#FFFFFF"/>
+  <polygon points="62,20 92,40 66,50" fill="#FFE3DF"/>
+  <polygon points="66,50 92,40 104,76 80,72" fill="#FFFFFF"/>
+  <polygon points="80,72 104,76 96,108" fill="#FFD0C9"/>
+  <polygon points="80,72 96,108 84,92" fill="#FFB4AA"/>
+  <polygon points="26,34 40,56 30,62" fill="#FFB703"/>
+</svg>

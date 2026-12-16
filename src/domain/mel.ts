@@ -61,3 +61,19 @@ export function deferralLabel(due: string, today: Date = new Date()): string {
   if (d === 1) return 'Due tomorrow';
   return `Due in ${d} days`;
 }
+
+/**
+ * "Today" in the viewer's own timezone, as the UTC midnight that daysUntil
+ * and deferralState expect. Call it in the browser so a deferral due
+ * tomorrow is not shown as due today in the evening.
+ */
+export function localToday(now: Date = new Date()): Date {
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+}
+
+/** Local calendar date (YYYY-MM-DD) plus n days. */
+export function localDay(offsetDays = 0, now: Date = new Date()): string {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offsetDays);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
