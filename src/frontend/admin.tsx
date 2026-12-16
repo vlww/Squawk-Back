@@ -4,12 +4,19 @@ import ForgeReconciler, {
   Button,
   Heading,
   HelperMessage,
+  Icon,
   Inline,
   Label,
   LinkButton,
   List,
   ListItem,
   Lozenge,
+  Modal,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+  ModalTitle,
+  ModalTransition,
   ProgressBar,
   SectionMessage,
   Spinner,
@@ -19,11 +26,14 @@ import ForgeReconciler, {
   Textfield,
   xcss,
 } from '@forge/react';
+import { router } from '@forge/bridge';
 import { call } from './call';
 import type { DetectionConfig } from '../engine';
 import type { JobState } from '../backend/store';
+import type { Check } from '../backend/checks';
 
 interface Status {
+  checks?: Check[];
   project?: { key: string; name: string };
   chronicIsParent?: boolean;
   counts?: { squawks: number; chronic: number };
@@ -85,9 +95,10 @@ function App() {
     <Box xcss={page}>
       <Stack space="space.300">
         <Stack space="space.100">
-          <Text color="color.text.subtle">
-            Catches repeat aircraft defects written up in different words, so chronic faults get a root-cause fix instead of
-            another reset.
+          <Text>
+            A <Strong>squawk</Strong> is a defect write-up from a pilot or mechanic, and the same fault often comes back on the
+            same aircraft described in different words. Squawk Back reads every new write-up, spots those repeats and groups them
+            as a <Strong>Chronic Defect</Strong>, so the fault gets a root-cause fix instead of another reset.
           </Text>
         </Stack>
 
@@ -104,6 +115,7 @@ function App() {
           </Inline>
         ) : (
           <>
+            {status.checks && <ChecklistPanel checks={status.checks} />}
             <FleetPanel status={status} onStart={start} />
             <SettingsPanel status={status} onSaved={refresh} onRescan={() => start('rescan')} />
             <AboutPanel />
@@ -114,23 +126,66 @@ function App() {
   );
 }
 
+const checkIcon: Record<Check['state'], { glyph: any; color: any; text: string }> = {
+  ok: { glyph: 'check-circle', color: 'color.icon.success', text: 'Ready' },
+  todo: { glyph: 'radio', color: 'color.icon.subtle', text: 'To do' },
+  waiting: { glyph: 'recent', color: 'color.icon.information', text: 'Waiting' },
+  unknown: { glyph: 'question-circle', color: 'color.icon.warning', text: 'Check' },
+};
+
+const checkRow = xcss({ paddingBlock: 'space.075' });
+
+function ChecklistPanel({ checks }: { checks: Check[] }) {
+  const done = checks.filter((c) => c.state === 'ok').length;
+  return (
+    <Box xcss={panel}>
+      <Stack space="space.150">
+        <Inline spread="space-between" alignBlock="center">
+          <Heading size="medium">Setup status</Heading>
+          <Text color="color.text.subtle">{`${done} of ${checks.length} ready`}</Text>
+        </Inline>
+        <Stack space="space.0">
+          {checks.map((c) => {
+            const look = checkIcon[c.state];
+            return (
+              <Box key={c.id} xcss={checkRow}>
+                <Inline space="space.150" alignBlock="start">
+                  <Icon glyph={look.glyph} label={look.text} color={look.color} />
+                  <Stack space="space.025">
+                    <Text weight="semibold">{c.label}</Text>
+                    <Text size="small" color="color.text.subtle">
+                      {c.detail}
+                    </Text>
+                  </Stack>
+                </Inline>
+              </Box>
+            );
+          })}
+        </Stack>
+      </Stack>
+    </Box>
+  );
+}
+
 function FleetPanel({ status, onStart }: { status: Status; onStart: (k: 'load' | 'rescan' | 'reset') => void }) {
   const job = status.job;
   const busy = isBusy(job);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const empty = !status.counts?.squawks;
   return (
     <Box xcss={panel}>
       <Stack space="space.200">
         <Inline spread="space-between" alignBlock="center">
-          <Heading size="medium">Tech Log</Heading>
-          {status.project ? <Lozenge appearance="success">Ready</Lozenge> : <Lozenge>Not set up</Lozenge>}
+          <Heading size="medium">{empty ? 'Get started in one click' : 'Sample fleet'}</Heading>
+          {status.project ? <Lozenge appearance="success">Tech Log ready</Lozenge> : <Lozenge>Not set up</Lozenge>}
         </Inline>
         <Text>
           Load a fictional fleet of 10 aircraft (N401SB–N410SB) with about 150 write-ups from the last 60 days. Eight repeat
           defects are hidden in it, each written in different words. The first load also creates the Tech Log project, its
-          fields and work types. Loading again only adds what is missing.
+          fields and work types. Loading again only adds what is missing. It takes about two minutes.
         </Text>
 
-        {status.counts && (
+        {status.counts && !empty && (
           <Inline space="space.150" shouldWrap>
             <Box xcss={stat}>
               <Stack space="space.0">
@@ -179,17 +234,52 @@ function FleetPanel({ status, onStart }: { status: Status; onStart: (k: 'load' |
             {busy && job?.kind === 'load' ? 'Loading…' : 'Load sample fleet data'}
           </Button>
           {status.project && (
-            <Button appearance="subtle" isDisabled={busy} onClick={() => onStart('reset')}>
+            <Button appearance="subtle" isDisabled={busy} onClick={() => setConfirmReset(true)}>
               Reset sample data
             </Button>
           )}
-          {status.project && (
+          {status.project && !empty && (
             <LinkButton href={`/browse/${status.project.key}`} appearance="default">
               Open Tech Log
             </LinkButton>
           )}
+          {status.project && !empty && (
+            <Button onClick={() => void router.navigate({ target: 'module', moduleKey: 'fleet-reliability' })}>Fleet Reliability</Button>
+          )}
         </Inline>
       </Stack>
+      <ModalTransition>
+        {confirmReset && (
+          <Modal onClose={() => setConfirmReset(false)}>
+            <ModalHeader>
+              <ModalTitle appearance="warning">Reset sample data?</ModalTitle>
+            </ModalHeader>
+            <ModalBody>
+              <Stack space="space.100">
+                <Text>
+                  This deletes the sample write-ups (label squawk-back-sample) and every Chronic Defect, then loads a fresh
+                  sample fleet and re-scans. Write-ups you logged yourself are kept and re-checked.
+                </Text>
+                <Text>Deleted work items cannot be restored.</Text>
+              </Stack>
+            </ModalBody>
+            <ModalFooter>
+              <Button appearance="subtle" onClick={() => setConfirmReset(false)}>
+                Cancel
+              </Button>
+              <Button
+                appearance="warning"
+                onClick={() => {
+                  setConfirmReset(false);
+                  onStart('reset');
+                }}
+              >
+                Reset sample data
+              </Button>
+            </ModalFooter>
+          </Modal>
+        )}
+      </ModalTransition>
     </Box>
   );
 }

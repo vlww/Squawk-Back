@@ -10,6 +10,7 @@ import { ensureSetup } from './backend/setup';
 import { getConfig, getJob, getSetup, saveConfig, saveJob, updateJob, type JobKind } from './backend/store';
 import { getTrail } from './backend/trail';
 import { getFleetView } from './backend/reliability';
+import { setupChecks } from './backend/checks';
 
 const jobs = new Queue({ key: 'squawk-back-jobs' });
 const STALE_JOB_MS = 16 * 60 * 1000;
@@ -44,7 +45,9 @@ resolver.define('getStatus', async () => {
       console.warn('count failed', String(e));
     }
   }
+  const checks = await setupChecks(setup, counts?.squawks);
   return {
+    checks,
     project: setup ? { key: setup.projectKey, name: PROJECT_NAME } : undefined,
     chronicIsParent: setup?.chronicIsParent,
     counts,
