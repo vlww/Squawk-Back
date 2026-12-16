@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { view } from '@forge/bridge';
-import type { DeferralState } from '../../src/domain/mel';
+import { daysUntil, localToday } from '../../src/domain/mel';
+import type { FixAttempt } from '../../src/domain/fixes';
 import { localizeTrail } from '../../src/shared/localize';
 import type { Trail, TrailItem, TrailReady } from '../../src/shared/types';
-import { browse, call, fmtDate, fmtShort } from '../shared/api';
+import { browse, call, fmtShort } from '../shared/api';
 import { AskButton } from '../shared/AskButton';
-import { EagleHead, Feather, PolyField, Talon, TalonBadge } from '../shared/brand';
+import { Eagle, melWindow, Plate, RecurrenceStrip, Ring, Wrench } from '../shared/kit';
 import '../shared/base.css';
 import './panel.css';
 
@@ -16,144 +17,112 @@ function App() {
     view.theme?.enable?.().catch(() => undefined);
     call<Trail>('getTrail')
       .then((t) => setTrail(t.mode === 'squawk' || t.mode === 'chronic' ? localizeTrail(t) : t))
-      .catch(() => setTrail({ mode: 'error', message: 'Squawk Trail could not load right now. Refresh the page to try again.' }));
+      .catch(() => setTrail({ mode: 'error', message: '' }));
   }, []);
 
   if (!trail) return <Loading />;
-  if (trail.mode === 'error') return <Message title="Squawk Trail is unavailable" body={trail.message} />;
-  if (trail.mode === 'not-ready')
-    return <Message title="Squawk Back is not set up yet" body="A Jira admin can set it up in a minute from Jira settings → Apps → Squawk Back, including one-click sample fleet data." />;
-  if (trail.mode === 'other') return <Message title="Not a Tech Log write-up" body="Squawk Trail appears on write-ups in the Tech Log project." />;
+  if (trail.mode === 'error') return <Empty text="Couldn't load. Refresh to try again." />;
+  if (trail.mode === 'not-ready') return <Empty text="Not set up yet. An admin can set it up in Jira settings → Apps." />;
+  if (trail.mode === 'other') return <Empty text="Squawk Trail works on Tech Log write-ups." />;
   return <TrailView t={trail} />;
 }
 
-const DEF_CLASS: Record<DeferralState, string> = { overdue: 'danger', 'due-today': 'warn', 'due-soon': 'warn', ok: 'neutral' };
+const link = (key: string, className = 'mono') => (
+  <a href="#" className={className} onClick={(e) => (e.preventDefault(), browse(key))}>
+    {key}
+  </a>
+);
 
-function Deferral({ item }: { item: TrailItem }) {
-  if (!item.deferralLabel || !item.deferralState) return null;
-  return (
-    <span className={`pill pill--${DEF_CLASS[item.deferralState]}`}>
-      {item.deferralCategory ? `${item.deferralCategory} · ` : ''}
-      {item.deferralLabel}
-    </span>
-  );
-}
-
-function StatusPill({ item }: { item: Pick<TrailItem, 'status' | 'statusCategory'> }) {
-  const c = item.statusCategory === 'done' ? 'done' : item.statusCategory === 'indeterminate' ? 'progress' : 'neutral';
-  return <span className={`pill pill--${c}`}>{item.status}</span>;
+/** "Replaced pressure switch", "Reset", "No fault found", or the first clause of the action. */
+function fixLabel(f: FixAttempt): string {
+  if (f.kind === 'replace' && f.component) return `Replaced ${f.component}`;
+  if (f.kind === 'reset') return 'Reset';
+  if (f.kind === 'no-fault-found') return 'No fault found';
+  const first = f.action.split(/[.;]/)[0].trim();
+  if (first.length <= 48) return first;
+  return first.slice(0, 48).replace(/\s+\S*$/, '');
 }
 
 function TrailView({ t }: { t: TrailReady }) {
-  const chapter = t.ata ? `ATA ${t.ata}${t.ataTitle ? ` · ${t.ataTitle}` : ''}` : 'No ATA chapter';
+  const repeat = t.group.length > 1;
   const prompt =
     t.repeatStatus === 'first'
       ? `What's the recent history of ${t.tail}?`
       : `What's been tried on ${t.tail}'s ATA ${t.ata} ${t.ataTitle ? t.ataTitle.toLowerCase() + ' ' : ''}problem?`;
+  const count = t.badge.split('·')[1]?.trim();
+  const tried = t.fixes?.fixes ?? [];
+  const next = t.fixes?.considerNext[0];
+
   return (
     <div className="trail">
       <header className="t-head">
-        <div className="t-title">
-          <span className="t-mark">
-            <PolyField className="t-mark-poly" cols={3} rows={3} />
-            <EagleHead size={26} />
-          </span>
-          <div>
-            <div className="t-line">
-              {t.repeatStatus === 'chronic' ? (
-                <TalonBadge>{t.badge}</TalonBadge>
-              ) : (
-                <span className={`pill pill--${t.repeatStatus === 'possible' ? 'warn' : 'neutral'}`}>{t.badge}</span>
-              )}
-            </div>
-            <div className="t-sub">
-              <b>{t.tail}</b> <span className="sub">{chapter}</span>
-            </div>
-          </div>
+        <Eagle size={30} tile />
+        <div className="t-id">
+          {t.repeatStatus === 'chronic' ? (
+            <span className="pill pill--chronic">Chronic{count ? ` · ${count}` : ''}</span>
+          ) : t.repeatStatus === 'possible' ? (
+            <span className="pill pill--gold">Possible repeat</span>
+          ) : (
+            <span className="pill pill--quiet">No repeats</span>
+          )}
+          <Plate tail={t.tail} />
+          {t.ata && <span className="mono t-ata">ATA {t.ata}</span>}
+          {t.ataTitle && <span className="t-sub">{t.ataTitle}</span>}
+          {t.chronic && t.mode !== 'chronic' && <span className="t-link">→ {link(t.chronic.key)}</span>}
         </div>
         <AskButton variant="quiet" prompt={prompt} />
       </header>
 
-      {t.repeatStatus !== 'first' && t.group.length > 1 && (
-        <section className={`callout callout--${t.repeatStatus}`}>
-          <div className="callout-title">
-            {t.repeatStatus === 'chronic' ? <Talon size={16} /> : <Feather size={16} />}
-            {t.group.length} write-ups of the same fault in {t.spanDays} days
-          </div>
-          {t.chronic && t.mode !== 'chronic' && (
-            <div>
-              Tracked as{' '}
-              <a href="#" onClick={(e) => (e.preventDefault(), browse(t.chronic!.key))}>
-                {t.chronic.key}
-              </a>{' '}
-              <span className="sub">{t.chronic.summary.replace(/^N\w+ · ATA \d+ · /, '')}</span>
-            </div>
-          )}
-          {t.fixes && <div className="sub">{t.fixes.headline}</div>}
+      {repeat && (
+        <section className="sec rise" style={{ ['--i' as string]: 1 }}>
+          <RecurrenceStrip events={t.group.map((g) => ({ key: g.key, at: g.reportedAt, fix: g.correctiveAction, now: g.current }))} />
         </section>
       )}
 
-      {t.fixes && (t.fixes.patterns.length > 0 || t.fixes.considerNext.length > 0) && (
-        <section className="insight">
-          <div className="insight-head">
-            <h3>
-              <Feather size={14} /> Fix effectiveness
-            </h3>
-            {t.fixes.escalate && <span className="pill pill--gold">Engineering review</span>}
-          </div>
-          {t.fixes.patterns.length > 0 && (
-            <ul>
-              {t.fixes.patterns.map((p) => (
-                <li key={p.text}>{p.text}</li>
-              ))}
-            </ul>
-          )}
-          {t.fixes.considerNext.length > 0 && (
-            <>
-              <h4>Consider next</h4>
-              <ol>
-                {t.fixes.considerNext.map((c) => (
-                  <li key={c}>{c}</li>
-                ))}
-              </ol>
-            </>
-          )}
-        </section>
-      )}
-
-      {t.group.length > 1 ? (
-        <section>
-          <h3 className="sec">Repeat trail</h3>
-          <ol className="flight">
-            {t.group.map((item, i) => (
-              <Entry key={item.key} item={item} index={i + 1} last={i === t.group.length - 1} />
+      {repeat && tried.length > 0 && (
+        <section className="sec rise" style={{ ['--i' as string]: 2 }}>
+          <h3 className="label sec-h">Fixes tried</h3>
+          <ul className="fixes">
+            {tried.map((f) => (
+              <li key={f.key} className={`fix ${f.returnedAfterDays !== undefined ? 'is-failed' : ''}`} title={`${fmtShort(f.date)} · ${f.action}`}>
+                <Wrench />
+                <span className="fix-t">{fixLabel(f)}</span>
+                {f.returnedAfterDays !== undefined ? (
+                  <span className="fix-tag mono">back in {f.returnedAfterDays}d</span>
+                ) : (
+                  <span className="fix-tag fix-tag--hold mono">holding</span>
+                )}
+              </li>
             ))}
-          </ol>
+          </ul>
+        </section>
+      )}
+
+      {next && (
+        <section className="next-card rise" style={{ ['--i' as string]: 3 }}>
+          <div className="next-head">
+            <span className="label">Consider next</span>
+            {t.fixes?.escalate && <span className="pill pill--gold">Engineering review</span>}
+          </div>
+          <p>{next}</p>
+        </section>
+      )}
+
+      {repeat ? (
+        <section className="sec">
+          <h3 className="label sec-h">Trail</h3>
+          <Timeline items={t.group} />
         </section>
       ) : (
-        t.self && (
-          <section className="first">
-            <Feather size={16} />
-            <span>
-              No earlier write-up of this fault on <b>{t.tail}</b> in the last {t.windowDays} days. Squawk Back will link any repeat
-              automatically.
-            </span>
-          </section>
-        )
+        <p className="first rise">No repeat on {t.tail} in {t.windowDays} days.</p>
       )}
 
       {t.openDeferrals.length > 0 && (
-        <section>
-          <h3 className="sec">Open deferrals on {t.tail}</h3>
+        <section className="sec">
+          <h3 className="label sec-h">Open deferrals</h3>
           <ul className="rows">
-            {t.openDeferrals.map((d) => (
-              <li key={d.key}>
-                <Deferral item={d} />
-                <a href="#" onClick={(e) => (e.preventDefault(), browse(d.key))}>
-                  {d.key}
-                </a>
-                <span className="grow">{d.summary}</span>
-              </li>
+            {t.openDeferrals.map((d, i) => (
+              <DeferralRow key={d.key} d={d} i={i} />
             ))}
           </ul>
         </section>
@@ -161,89 +130,95 @@ function TrailView({ t }: { t: TrailReady }) {
 
       {t.tailHistory.length > 0 && (
         <details className="history">
-          <summary>Other recent write-ups on {t.tail}</summary>
+          <summary className="label">Other write-ups · {t.tailHistory.length}</summary>
           <ul className="rows">
             {t.tailHistory.map((d) => (
               <li key={d.key}>
-                <span className="sub nowrap">{fmtShort(d.reportedAt)}</span>
-                <span className="sub nowrap">ATA {d.ata}</span>
-                <a href="#" onClick={(e) => (e.preventDefault(), browse(d.key))}>
-                  {d.key}
-                </a>
+                <span className="mono faint">{fmtShort(d.reportedAt)}</span>
+                <span className="mono faint">{d.ata}</span>
+                {link(d.key)}
                 <span className="grow">{d.summary}</span>
               </li>
             ))}
           </ul>
         </details>
       )}
-
-      <p className="disclaimer">{t.disclaimer}</p>
     </div>
   );
 }
 
-function Entry({ item, index, last }: { item: TrailItem; index: number; last: boolean }) {
+function DeferralRow({ d, i }: { d: TrailItem; i: number }) {
+  if (!d.deferralDue) return null;
+  const days = daysUntil(d.deferralDue, localToday());
   return (
-    <li className={`entry rise ${item.current ? 'is-current' : ''} ${last ? 'is-last' : ''}`} style={{ ['--i' as string]: index }}>
-      <span className="waypoint" aria-hidden>
-        {index}
-      </span>
-      <div className="entry-card">
-        <div className="entry-top">
-          <b>{fmtDate(item.reportedAt)}</b>
-          {item.station && <span className="sub">{item.station}</span>}
-          <a href="#" onClick={(e) => (e.preventDefault(), browse(item.key))}>
-            {item.key}
-          </a>
-          {item.current && <span className="pill pill--accent">Viewing</span>}
-          <span className="grow" />
-          {item.score !== undefined && (
-            <span className="pill pill--accent" title="Text similarity to the write-up you are viewing, after expanding abbreviations">
-              {Math.round(item.score * 100)}% match
-            </span>
-          )}
-          <StatusPill item={item} />
-        </div>
-        <div className="entry-summary">{item.summary}</div>
-        {item.correctiveAction ? (
-          <div className="sub">Fix tried: {item.correctiveAction}</div>
-        ) : item.deferralLabel ? (
-          <div className="sub">
-            Deferred <Deferral item={item} />
-          </div>
-        ) : (
-          <div className="sub faint">No corrective action yet</div>
-        )}
-      </div>
+    <li className="rise" style={{ ['--i' as string]: i }} title={`Due ${d.deferralDue}`}>
+      <Ring days={days} total={melWindow(d.deferralCategory)} size={28} i={i} />
+      <span className={`label due ${days < 0 ? 'is-over' : days <= 3 ? 'is-soon' : ''}`}>{days < 0 ? 'Overdue' : days === 0 ? 'Due today' : 'Days left'}</span>
+      {link(d.key)}
+      <span className="grow">{d.summary}</span>
     </li>
+  );
+}
+
+/** Vertical trail: the line draws itself down and each entry fades in as it arrives. */
+function Timeline({ items }: { items: TrailItem[] }) {
+  const step = Math.round(Math.min(120, 900 / items.length));
+  return (
+    <div className="flight" style={{ ['--step' as string]: `${step}ms`, ['--draw' as string]: `${step * items.length}ms` }}>
+      <svg className="flight-line" aria-hidden preserveAspectRatio="none" viewBox="0 0 2 100">
+        <line x1="1" y1="0" x2="1" y2="100" pathLength={1} />
+      </svg>
+      <ol>
+        {items.map((item, i) => (
+          <li key={item.key} className={`entry ${item.current ? 'is-current' : ''}`} style={{ ['--i' as string]: i }}>
+            <span className="wp mono" aria-hidden>
+              {i + 1}
+            </span>
+            <div className="entry-body">
+              <div className="entry-top">
+                <span className="mono date">{fmtShort(item.reportedAt)}</span>
+                {item.station && <span className="mono faint">{item.station}</span>}
+                {link(item.key)}
+                <span className="grow" />
+                {item.current ? (
+                  <span className="pill pill--quiet">Viewing</span>
+                ) : (
+                  item.score !== undefined && (
+                    <span className="mono score" title="Text similarity to this write-up">
+                      {Math.round(item.score * 100)}%
+                    </span>
+                  )
+                )}
+                <span className={`status status--${item.statusCategory === 'done' ? 'done' : 'open'}`}>{item.status}</span>
+              </div>
+              <div className="entry-sum">{item.summary}</div>
+              {item.correctiveAction && <div className="entry-fix">{item.correctiveAction}</div>}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
 function Loading() {
   return (
-    <div className="trail">
-      <div className="t-title">
-        <span className="t-mark">
-          <EagleHead size={26} />
-        </span>
-        <span className="sub">Reading this aircraft's history…</span>
+    <div className="trail" aria-busy="true" aria-label="Loading">
+      <div className="t-head">
+        <Eagle size={30} tile />
+        <div className="shimmer" style={{ height: 22, width: 220 }} />
       </div>
-      <div className="skel" />
-      <div className="skel short" />
+      <div className="shimmer" style={{ height: 44 }} />
+      <div className="shimmer" style={{ height: 120 }} />
     </div>
   );
 }
 
-function Message({ title, body }: { title: string; body: string }) {
+function Empty({ text }: { text: string }) {
   return (
-    <div className="trail message">
-      <span className="t-mark">
-        <EagleHead size={26} />
-      </span>
-      <div>
-        <b>{title}</b>
-        <p className="sub">{body}</p>
-      </div>
+    <div className="empty">
+      <Eagle size={48} tile />
+      <p>{text}</p>
     </div>
   );
 }

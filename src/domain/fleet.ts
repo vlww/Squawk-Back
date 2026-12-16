@@ -116,6 +116,8 @@ export interface HeatCell {
   tail: string;
   ata: string;
   count: number;
+  /** Most recent write-up in this cell (ISO). */
+  last: string;
   chronicKeys: string[];
   openChronic: boolean;
 }
@@ -159,8 +161,9 @@ export function fleetHealth(fleet: TailCache[], today = new Date()): FleetHealth
       }
       if (!s.ata) continue;
       const id = `${t.tail}|${s.ata}`;
-      const cell = cells.get(id) ?? { tail: t.tail, ata: s.ata, count: 0, chronicKeys: [], openChronic: false };
+      const cell = cells.get(id) ?? { tail: t.tail, ata: s.ata, count: 0, last: s.reportedAt, chronicKeys: [], openChronic: false };
       cell.count++;
+      if (s.reportedAt > cell.last) cell.last = s.reportedAt;
       if (s.chronicKey && !cell.chronicKeys.includes(s.chronicKey)) cell.chronicKeys.push(s.chronicKey);
       cells.set(id, cell);
     }

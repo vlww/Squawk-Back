@@ -1,4 +1,4 @@
-// Bundles the Custom UI apps into static/<app>/ (HTML, JS, CSS: all local, no CDNs).
+// Bundles the Custom UI apps into static/<app>/ (HTML, JS, CSS, fonts, logo: all local, no CDNs).
 import { build } from 'esbuild';
 import { mkdirSync, writeFileSync, rmSync, copyFileSync } from 'node:fs';
 
@@ -10,15 +10,18 @@ for (const [app, title] of Object.entries(apps)) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   await build({
-    entryPoints: [`ui/${app}/main.tsx`],
+    entryPoints: { main: `ui/${app}/main.tsx` },
     bundle: true,
     minify: !watch,
     sourcemap: false,
     format: 'iife',
     target: ['chrome110', 'firefox110', 'safari16'],
-    outfile: `${out}/main.js`,
+    outdir: out,
+    assetNames: 'assets/[name]',
     jsx: 'automatic',
-    loader: { '.svg': 'text' },
+    // Fonts and the logo are emitted as files next to the bundle and referenced by relative URL.
+    loader: { '.svg': 'file', '.woff2': 'file' },
+    publicPath: '.',
     define: { 'process.env.NODE_ENV': '"production"' },
     logLevel: 'warning',
   });

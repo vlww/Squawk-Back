@@ -69,10 +69,10 @@ function App() {
 const brand = xcss({
   padding: 'space.150',
   borderRadius: 'border.radius.200',
-  backgroundColor: 'color.background.accent.purple.subtlest',
-  borderLeftWidth: 'border.width.outline',
-  borderLeftStyle: 'solid',
-  borderLeftColor: 'color.border.accent.purple',
+  backgroundColor: 'elevation.surface.raised',
+  borderWidth: 'border.width',
+  borderStyle: 'solid',
+  borderColor: 'color.border',
 });
 
 function askSquawkBox(trail: TrailReady) {
@@ -84,55 +84,40 @@ function askSquawkBox(trail: TrailReady) {
 }
 
 function Glance({ trail, onOpen }: { trail: TrailReady; onOpen: () => void }) {
-  const isChronic = trail.mode === 'chronic';
-  const detail = trail.badge.includes('·') ? trail.badge.split('·')[1].trim() : undefined;
+  const count = trail.badge.split('·')[1]?.trim();
+  const failed = trail.fixes?.failedFixes ?? 0;
   return (
     <Box xcss={brand}>
-    <Stack space="space.150">
-      <Inline space="space.100" alignBlock="center" shouldWrap>
-        <RepeatLozenge status={trail.repeatStatus} />
-        {isChronic ? (
-          trail.fixes && <Text>{trail.fixes.headline}</Text>
-        ) : (
-          detail && <Text>{detail}</Text>
+      <Stack space="space.150">
+        <Inline space="space.100" alignBlock="center" shouldWrap>
+          {trail.repeatStatus === 'chronic' ? (
+            <Lozenge appearance="removed" isBold>{`Chronic${count ? ` · ${count}` : ''}`}</Lozenge>
+          ) : trail.repeatStatus === 'possible' ? (
+            <Lozenge appearance="moved" isBold>Possible repeat</Lozenge>
+          ) : (
+            <Lozenge>No repeats</Lozenge>
+          )}
+          {trail.fixes?.escalate && <Lozenge appearance="moved">Engineering review</Lozenge>}
+        </Inline>
+
+        {(failed > 0 || (trail.mode !== 'chronic' && trail.chronic)) && (
+          <Inline space="space.100" alignBlock="center" shouldWrap>
+            {failed > 0 && <Text>{`${failed} fix${failed === 1 ? '' : 'es'} failed`}</Text>}
+            {trail.mode !== 'chronic' && trail.chronic && <Link href={`/browse/${trail.chronic.key}`}>{trail.chronic.key}</Link>}
+          </Inline>
         )}
-      </Inline>
 
-      {!isChronic && trail.chronic && (
-        <Text>
-          Tracked as <Link href={`/browse/${trail.chronic.key}`}>{trail.chronic.key}</Link>
-        </Text>
-      )}
+        {trail.self?.deferralLabel && <DeferralLozenge item={trail.self} />}
 
-      {trail.self?.deferralLabel && (
-        <Inline space="space.100" alignBlock="center">
-          <Text color="color.text.subtle">Deferral</Text>
-          <DeferralLozenge item={trail.self} />
+        <Inline space="space.100">
+          <Button appearance="default" onClick={onOpen}>
+            {trail.group.length > 1 ? 'View trail' : 'History'}
+          </Button>
+          <Button appearance="discovery" onClick={() => askSquawkBox(trail)}>
+            Ask Squawk Box
+          </Button>
         </Inline>
-      )}
-
-      {trail.fixes?.escalate && (
-        <Inline space="space.100" alignBlock="center">
-          <Lozenge appearance="moved">Engineering review</Lozenge>
-          <Text size="small" color="color.text.subtle">
-            {trail.fixes.failedFixes > 0 ? `${trail.fixes.failedFixes} fixes did not hold` : 'Recurring fault'}
-          </Text>
-        </Inline>
-      )}
-
-      {trail.repeatStatus === 'first' && !isChronic && (
-        <Text size="small" color="color.text.subtle">
-          {`No similar write-up on ${trail.tail} in ATA ${trail.ata} in the last ${trail.windowDays} days.`}
-        </Text>
-      )}
-
-      <Button appearance="default" onClick={onOpen} shouldFitContainer>
-        {trail.group.length > 1 ? 'Open full Squawk Trail' : `View ${trail.tail} history`}
-      </Button>
-      <Button appearance="discovery" onClick={() => askSquawkBox(trail)} shouldFitContainer>
-        Ask Squawk Box
-      </Button>
-    </Stack>
+      </Stack>
     </Box>
   );
 }

@@ -20,6 +20,15 @@ export interface FleetChronicRow {
   escalate: boolean;
   open: boolean;
   lastReported: string;
+  /** Each write-up in the chronic defect, oldest first, for the recurrence strip. */
+  events: RecurrenceEvent[];
+}
+
+export interface RecurrenceEvent {
+  key: string;
+  at: string;
+  /** Corrective action recorded on this write-up, if any. */
+  fix?: string;
 }
 
 export interface FleetDeferralRow {
@@ -37,6 +46,8 @@ export interface FleetDeferralRow {
 export interface FleetCell {
   ata: string;
   count: number;
+  /** Most recent write-up (ISO), for the tooltip. */
+  last?: string;
   /** Where a click goes: the chronic defect if there is one, else a search. */
   href: string;
   chronic: 'open' | 'closed' | 'none';
@@ -84,6 +95,7 @@ export async function getFleetView(today = new Date()): Promise<FleetView> {
 
   const cellIndex = new Map(health.heat.cells.map((c) => [`${c.tail}|${c.ata}`, c]));
   const chronics = chronicDefects(fleet, {}, today);
+  const byKey = new Map(fleet.flatMap((t) => t.squawks.map((s) => [s.key, s] as const)));
 
   const rows: FleetRow[] = health.heat.tails.map((tail) => ({
     tail,
@@ -95,6 +107,7 @@ export async function getFleetView(today = new Date()): Promise<FleetView> {
       return {
         ata,
         count: cell?.count ?? 0,
+        last: cell?.last,
         chronic: chronic ? (chronic.open ? 'open' : 'closed') : 'none',
         href: chronic ? browse(chronic.key) : search(`${base} AND ${cf(f.tail)} = ${q(tail)} AND ${cf(f.ata)} = ${q(ata)}${order}`),
       };
@@ -146,6 +159,10 @@ export async function getFleetView(today = new Date()): Promise<FleetView> {
         escalate: c.fixes.escalate,
         open: c.open,
         lastReported: c.lastReported,
+        events: c.members.flatMap((k) => {
+          const m = byKey.get(k);
+          return m ? [{ key: k, at: m.reportedAt, fix: m.correctiveAction || undefined }] : [];
+        }),
       })),
     deferrals: deferrals.map((d) => ({
       key: d.key,
