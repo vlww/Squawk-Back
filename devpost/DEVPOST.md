@@ -1,11 +1,11 @@
 ![Squawk Back](https://raw.githubusercontent.com/vlww/Squawk-Back/main/devpost/banners/hero.gif)
 
-> **Squawk Back finds the aircraft faults your fixes aren't fixing.**
-> It's a Forge app for Jira that recognizes the same aircraft defect even when it's written up in completely different words. It shows every fix that has already failed, recommends what to try next, and answers questions in plain English through **Squawk Box**, its Rovo agent.
+> **Squawk Back** is a Forge app for Jira that recognizes when the same aircraft defect is written up in different words. 
+> It shows fixes that have already failed, recommends actions, and answers questions through **Squawk Box**, its Rovo agent.
 
 | ✈️ Built for | 🔍 Catches | 🧰 Remembers | 💬 Answers | 🔒 Keeps |
 |:---:|:---:|:---:|:---:|:---:|
-| Aviation maintenance teams in Jira | The same fault, however it's worded | Every fix that didn't hold | Fleet questions through Rovo | All data on Atlassian, zero calls out |
+| Aviation maintenance teams in Jira | The same fault, however it's worded | Every fix that didn't hold | Fleet questions through Rovo | All data on Atlassian |
 
 ---
 
@@ -15,7 +15,7 @@
 
 In aviation, a **squawk** is a defect write-up. When a pilot or mechanic notices something wrong with an aircraft, they log a squawk, a mechanic fixes it, and the aircraft goes back into service. Most of the time that's the end of it.
 
-Sometimes, though, the fault comes back. And because a different person writes it up each time, it never looks the same twice:
+Sometimes, though, the fault comes back. Since a different person writes it up each time, it never looks the same twice:
 
 | Write-up | Written as |
 |:---:|---|
@@ -24,11 +24,11 @@ Sometimes, though, the fault comes back. And because a different person writes i
 | 3rd | `L hyd caution illuminated on taxi` |
 | 4th | `LH HYD LO PRESS caution, ground run normal` |
 
-To a keyword search, a spreadsheet or a tired maintenance controller at 2 a.m., that's four unrelated problems. So the quick fix gets done again (*replace the pressure switch*), the aircraft flies, and the real cause, maybe a failing pump upstream, goes undiagnosed. Mechanics also [apply ATA chapter codes inconsistently](https://veryon.com/effectively-managing-chronic-faults-to-reduce-maintenance-costs-and-frequency), which makes repeats even harder to catch automatically.
+To a keyword search, a spreadsheet or a tired maintenance controller, that's four unrelated problems. So the quick fix gets done again, the aircraft flies, and the real cause goes undiagnosed. Mechanics also [apply ATA chapter codes inconsistently](https://veryon.com/effectively-managing-chronic-faults-to-reduce-maintenance-costs-and-frequency), which makes repeats even harder to catch automatically.
 
-This isn't just wasted parts and labor. An [EASA safety note on recurrent defects](https://www.easa.europa.eu/community/topics/recurrent-defects) links a number of accidents and high-risk occurrences to faults that kept coming back. It warns that an unresolved repeat raises the risk of a failure at a critical phase of flight.
+This isn't just wasted parts and labor. An [EASA safety note on recurrent defects](https://www.easa.europa.eu/community/topics/recurrent-defects) links a number of accidents and high-risk occurrences to faults that kept coming back. Unresolved repeats raise the risk of a failure at a critical phase of flight.
 
-I kept coming back to one idea: **the moment a fault repeats, the person holding the wrench should know, along with everything that has already been tried.** Most maintenance teams already track their work in tools like Jira, so that's where the answer should appear.
+This is the main idea behind Squawk Back: **the moment a fault repeats, the people fixing it should know, along with everything that has already been tried.** Most maintenance teams already track their work in tools like Jira, so that's where the answer should appear.
 
 ---
 
@@ -36,7 +36,7 @@ I kept coming back to one idea: **the moment a fault repeats, the person holding
 
 ## What it does
 
-Every squawk is a work item in a Jira project called the **Tech Log**. Whenever a new one is logged, Squawk Back gets to work:
+Every squawk is a work item in a Jira project called the **Tech Log**. When a new one is logged, Squawk Back takes action:
 
 | | Step | What happens |
 |:---:|---|---|
@@ -312,7 +312,7 @@ Three things set it apart:
 
 ## Try it yourself
 
-Install it from **INSTALL_LINK** (Marketplace listing: **MARKETPLACE_LINK**). It works on any Jira Cloud site you administer.
+Install it with **[this installation link](https://developer.atlassian.com/console/install/38a51b2c-bac7-4071-ad5f-7e5ae764c2d0?signature=AYABeEYiZ2uiy8iyvSmRGj%2F6hcYAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB6GE9VyL1NnUKMUTmGEdFMwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDE82%2FZRrb9mE2a1PuAIBEIA7p5vx7J5Fknf6TpXkyKIOq%2FGMie91DP4zaLwy3s%2FnXVzCYBI2R85Q9Dj7q3PG5vw1Gm1SGh%2BD8AZ4hzQAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFhm3GvV1NaMK1l9rBAeYfnAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMd%2BBo7lLbQ1h2jSmvAgEQgDtgQvOA94Ayx%2B4OTx8ihGVadJ19MtrL500v5BY%2FjPc4iUkYuUo7vZ1r%2BGZVMxjkv8kK0S5a9nDB81%2BGXgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAail73ujBx36HJG%2F0jJnJ%2FoAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyR8rVv8tufROeEr1cCARCAO0hFWuI4Czqd48NPF8oAJvbYVRIbb8xl7dRP6kTUiwCG0HeX2O%2BRnFI851yEOF5qdPOgC%2Bon8pp40gubAgAAAAAMAAAQAAAAAAAAAAAAAAAAAOMt%2FGtTPJQMR%2FOXOnfOEkf%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADKdU3IsL7LrUgMACjuGoOBrjsxcFi%2Fkzl8YZfCY018IKdZ5kqk2w9CaBBtflYjgn1L2P0OZ46GZ%2Bi1%2B432TzA9TFb4%3D&product=jira)** (Marketplace listing: **MARKETPLACE_LINK**). It works on any Jira Cloud site you administer.
 
 | Step | Do this | You'll see |
 |:---:|---|---|
@@ -327,5 +327,3 @@ Install it from **INSTALL_LINK** (Marketplace listing: **MARKETPLACE_LINK**). It
 *Setup: a live checklist and a one-click sample fleet.*
 
 ---
-
-Built with Atlassian Forge · Jira · Rovo · TypeScript · React · Forge Custom UI · Forge storage · Node.js
