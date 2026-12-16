@@ -22,3 +22,6 @@ coverage/
 .idea/
 *.log
 npm-debug.log*
+
+# forge local state
+/.forge/

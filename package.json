@@ -1,0 +1,27 @@
+{
+  "name": "squawk-back",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Repeat-defect detection for aircraft tech logs, built on Atlassian Forge",
+  "license": "UNLICENSED",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "forge lint"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/bridge": "^7.5.0",
+    "@forge/events": "^3.0.12",
+    "@forge/kvs": "^2.1.4",
+    "@forge/react": "^12.6.1",
+    "@forge/resolver": "^2.0.2",
+    "react": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^18.3.33",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

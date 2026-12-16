@@ -1,0 +1,99 @@
+modules:
+  jira:issuePanel:
+    - key: squawk-trail
+      title: Squawk Trail
+      description: Related write-ups, fixes tried and repeat status for this aircraft
+      icon: resource:assets;icon.svg
+      resource: trail
+      resolver:
+        function: resolver
+      render: native
+      viewportSize: large
+      displayConditions:
+        projectKey:
+          - TLOG
+          - SQWK
+  jira:adminPage:
+    - key: squawk-admin
+      title: Squawk Back
+      icon: resource:assets;icon.svg
+      resource: admin
+      resolver:
+        function: resolver
+      render: native
+
+  jira:customField:
+    - key: tail-number
+      name: Tail Number
+      description: Aircraft registration, e.g. N403SB
+      type: string
+    - key: ata-chapter
+      name: ATA Chapter
+      description: Two-digit ATA 100 chapter, e.g. 29 for Hydraulic Power
+      type: string
+    - key: station
+      name: Station
+      description: Airport code where the defect was reported
+      type: string
+    - key: deferral-category
+      name: Deferral Category
+      description: MEL A, MEL B, MEL C, MEL D, or empty when not deferred
+      type: string
+    - key: deferral-due-date
+      name: Deferral Due Date
+      description: Date a deferred defect must be rectified by
+      type: date
+    - key: reported-date
+      name: Reported Date
+      description: When the defect was written up
+      type: datetime
+    - key: corrective-action
+      name: Corrective Action
+      description: What maintenance did to fix the defect
+      type: string
+
+  trigger:
+    - key: squawk-created
+      function: on-issue-created
+      events:
+        - avi:jira:created:issue
+      filter:
+        ignoreSelf: true
+
+  consumer:
+    - key: job-consumer
+      queue: squawk-back-jobs
+      function: job-worker
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: on-issue-created
+      handler: index.onIssueCreated
+    - key: job-worker
+      handler: index.jobWorker
+      timeoutSeconds: 900
+
+resources:
+  - key: trail
+    path: src/frontend/trail.tsx
+  - key: admin
+    path: src/frontend/admin.tsx
+  - key: assets
+    path: assets
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - manage:jira-configuration
+    - manage:jira-project
+    - storage:app
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/38a51b2c-bac7-4071-ad5f-7e5ae764c2d0

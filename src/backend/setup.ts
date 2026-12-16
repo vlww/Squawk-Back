@@ -1,0 +1,179 @@
+import {
+  CHRONIC_TYPE,
+  FALLBACK_PROJECT_KEY,
+  FIELD_KEYS,
+  LINK_TYPE,
+  PROJECT_KEY,
+  PROJECT_NAME,
+  SQUAWK_TYPE,
+  type FieldIds,
+  type FieldName,
+} from './constants';
+import { enc, jira, JiraError, jiraOptional } from './jira';
+import { getSetup, saveSetup, type SetupState } from './store';
+
+/**
+ * Make sure everything the app needs exists on this site.
+ * Safe to run any number of times: each step finds before it creates.
+ */
+export async function ensureSetup(leadAccountId: string): Promise<SetupState> {
+  const fieldIds = await resolveFieldIds();
+  const squawkType = await ensureIssueType(SQUAWK_TYPE, 'A defect write-up from the tech log (pilot or maintenance).', 0);
+  const chronicType = await ensureChronicType();
+  await ensureLinkType();
+  const project = await ensureProject(leadAccountId);
+  await ensureIssueTypeScheme(project.id, squawkType.id, chronicType.id);
+  await ensureFieldsOnScreens(project.id, project.key, Object.values(fieldIds));
+
+  const previous = await getSetup();
+  const state: SetupState = {
+    ...previous,
+    projectId: project.id,
+    projectKey: project.key,
+    squawkTypeId: squawkType.id,
+    chronicTypeId: chronicType.id,
+    chronicIsParent: Number(chronicType.hierarchyLevel) > 0,
+    fieldIds,
+  };
+  await saveSetup(state);
+  return state;
+}
+
+/** Find the ids Jira gave our Forge custom fields (customfield_NNNNN). */
+export async function resolveFieldIds(): Promise<FieldIds> {
+  const fields = await jira<any[]>('GET', '/rest/api/3/field');
+  const ids: Partial<FieldIds> = {};
+  for (const [name, key] of Object.entries(FIELD_KEYS) as Array<[FieldName, string]>) {
+    const match = fields.find((f) => typeof f.schema?.custom === 'string' && f.schema.custom.endsWith(`/static/${key}`));
+    if (!match) {
+      throw new Error(`Custom field "${key}" is not available yet. Wait a minute after installing and try again.`);
+    }
+    ids[name] = match.id;
+  }
+  return ids as FieldIds;
+}
+
+async function findIssueType(name: string): Promise<any | undefined> {
+  const types = await jira<any[]>('GET', '/rest/api/3/issuetype');
+  // global (company-managed) types only; team-managed types carry a scope
+  return types.find((t) => t.name === name && !t.scope);
+}
+
+async function ensureIssueType(name: string, description: string, hierarchyLevel: number): Promise<any> {
+  const existing = await findIssueType(name);
+  if (existing) return existing;
+  return jira('POST', '/rest/api/3/issuetype', { name, description, hierarchyLevel });
+}
+
+/**
+ * Chronic Defect should be a parent of Squawks (epic level). Where the site
+ * does not allow a new epic-level type we fall back to a standard type and
+ * connect write-ups with links only.
+ */
+async function ensureChronicType(): Promise<any> {
+  const existing = await findIssueType(CHRONIC_TYPE);
+  if (existing) return existing;
+  const description = 'A repeat defect: the same fault written up more than once on the same aircraft.';
+  try {
+    return await jira('POST', '/rest/api/3/issuetype', { name: CHRONIC_TYPE, description, hierarchyLevel: 1 });
+  } catch (e) {
+    console.warn('Epic-level Chronic Defect type not allowed, using a standard type', String(e));
+    return jira('POST', '/rest/api/3/issuetype', { name: CHRONIC_TYPE, description, hierarchyLevel: 0 });
+  }
+}
+
+async function ensureLinkType(): Promise<void> {
+  const { issueLinkTypes } = await jira<{ issueLinkTypes: any[] }>('GET', '/rest/api/3/issueLinkType');
+  if (issueLinkTypes.some((t) => t.name === LINK_TYPE.name)) return;
+  await jira('POST', '/rest/api/3/issueLinkType', LINK_TYPE);
+}
+
+async function ensureProject(leadAccountId: string): Promise<{ id: string; key: string }> {
+  for (const key of [PROJECT_KEY, FALLBACK_PROJECT_KEY]) {
+    const existing = await jiraOptional('GET', `/rest/api/3/project/${enc(key)}`);
+    if (existing && existing.name === PROJECT_NAME) return { id: String(existing.id), key: existing.key };
+    if (existing) continue; // key taken by someone else's project
+    const created = await jira('POST', '/rest/api/3/project', {
+      key,
+      name: PROJECT_NAME,
+      description: 'Aircraft defect write-ups (squawks). Repeat detection by Squawk Back. Sample data is fictional.',
+      leadAccountId,
+      projectTypeKey: 'software',
+      projectTemplateKey: 'com.pyxis.greenhopper.jira:gh-simplified-kanban-classic',
+      assigneeType: 'UNASSIGNED',
+    });
+    return { id: String(created.id), key: created.key };
+  }
+  throw new Error(`Project keys ${PROJECT_KEY} and ${FALLBACK_PROJECT_KEY} are both in use by other projects.`);
+}
+
+/** Give the project an issue type scheme with exactly Squawk + Chronic Defect. */
+async function ensureIssueTypeScheme(projectId: string, squawkTypeId: string, chronicTypeId: string): Promise<void> {
+  const current = await jira('GET', `/rest/api/3/issuetypescheme/project?projectId=${enc(projectId)}`);
+  const schemeId: string | undefined = current.values?.[0]?.issueTypeScheme?.id;
+  if (schemeId) {
+    const items = await jira('GET', `/rest/api/3/issuetypescheme/mapping?issueTypeSchemeId=${enc(schemeId)}&maxResults=100`);
+    const typeIds = new Set((items.values ?? []).map((v: any) => String(v.issueTypeId)));
+    if (typeIds.has(squawkTypeId) && typeIds.has(chronicTypeId)) return;
+  }
+
+  const name = 'Squawk Back: Tech Log';
+  const schemes = await jira('GET', `/rest/api/3/issuetypescheme?maxResults=50&queryString=${enc(name)}`);
+  let targetId: string | undefined = (schemes.values ?? []).find((s: any) => s.name === name)?.id;
+  if (!targetId) {
+    const created = await jira('POST', '/rest/api/3/issuetypescheme', {
+      name,
+      description: 'Issue types for the Squawk Back tech log.',
+      defaultIssueTypeId: squawkTypeId,
+      issueTypeIds: [squawkTypeId, chronicTypeId],
+    });
+    targetId = String(created.issueTypeSchemeId);
+  }
+  await jira('PUT', '/rest/api/3/issuetypescheme/project', { issueTypeSchemeId: targetId, projectId });
+}
+
+/**
+ * Add our fields to the project's own screens. Only screens named after the
+ * project are touched, so other projects on the site are left alone.
+ */
+async function ensureFieldsOnScreens(projectId: string, projectKey: string, fieldIds: string[]): Promise<void> {
+  const screenIds = await projectScreenIds(projectId);
+  for (const screenId of screenIds) {
+    const screen = await jiraOptional('GET', `/rest/api/3/screens?id=${enc(screenId)}`);
+    const name: string = screen?.values?.[0]?.name ?? '';
+    if (!name.startsWith(`${projectKey}:`)) continue;
+
+    const tabs = await jira<any[]>('GET', `/rest/api/3/screens/${enc(screenId)}/tabs`);
+    if (!tabs.length) continue;
+    const tabId = tabs[0].id;
+    const present = new Set<string>();
+    for (const tab of tabs) {
+      const fields = await jira<any[]>('GET', `/rest/api/3/screens/${enc(screenId)}/tabs/${enc(tab.id)}/fields`);
+      fields.forEach((f) => present.add(f.id));
+    }
+    for (const fieldId of fieldIds) {
+      if (present.has(fieldId)) continue;
+      try {
+        await jira('POST', `/rest/api/3/screens/${enc(screenId)}/tabs/${enc(tabId)}/fields`, { fieldId });
+      } catch (e) {
+        if (!(e instanceof JiraError && e.status === 400)) throw e; // 400: already on screen
+      }
+    }
+  }
+}
+
+async function projectScreenIds(projectId: string): Promise<string[]> {
+  const itss = await jira('GET', `/rest/api/3/issuetypescreenscheme/project?projectId=${enc(projectId)}`);
+  const itssId = itss.values?.[0]?.issueTypeScreenScheme?.id;
+  if (!itssId) return [];
+  const mapping = await jira('GET', `/rest/api/3/issuetypescreenscheme/mapping?issueTypeScreenSchemeId=${enc(itssId)}`);
+  const screenSchemeIds: string[] = [...new Set<string>((mapping.values ?? []).map((m: any) => String(m.screenSchemeId)))];
+  const screens = new Set<string>();
+  for (const id of screenSchemeIds) {
+    const ss = await jira('GET', `/rest/api/3/screenscheme?id=${enc(id)}`);
+    for (const s of ss.values ?? []) {
+      for (const screenId of Object.values(s.screens ?? {})) screens.add(String(screenId));
+    }
+  }
+  return [...screens];
+}
