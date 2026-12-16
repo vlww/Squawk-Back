@@ -105,7 +105,7 @@ function Masthead({ projectKey, onTour }: { projectKey?: string; onTour?: () => 
         <Eagle size={56} />
         <div>
           <h1 className="wordmark">Squawk Back</h1>
-          <p className="tagline">Catch the defects that keep coming back</p>
+          <p className="tagline">Spot repeat aircraft defects, however they&apos;re written.</p>
         </div>
       </div>
       <div className="mast-actions">

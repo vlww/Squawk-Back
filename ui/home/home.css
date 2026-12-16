@@ -97,7 +97,7 @@ a:hover { text-decoration: underline; }
 .tile--gold .tile-value { color: var(--gold-300); }
 
 /* ---------- tabs ---------- */
-.tabs { position: relative; display: flex; gap: var(--sp-6); margin-top: var(--sp-7); }
+.tabs { position: relative; display: flex; gap: var(--sp-6); margin-top: var(--sp-4); }
 .tabs::after { content: ''; position: absolute; left: var(--sp-7); right: var(--sp-7); bottom: 0; height: 1px; background: var(--line); }
 .tab {
   background: none; border: 0; cursor: pointer;

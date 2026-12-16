@@ -26,13 +26,11 @@ p{font-size:23px;line-height:1.5;color:#d6d1e3}
 .shot img{width:1220px;display:block}
 .av{position:absolute;left:1176px;top:8px;width:35px;height:35px;border-radius:50%;background:#454f59 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="9" r="4" fill="%23b0a9c4"/><path d="M4 21c1-4.5 4.5-6.5 8-6.5s7 2 8 6.5" fill="%23b0a9c4"/></svg>') center/24px no-repeat}
 .mask{position:absolute;background:#1d2125}
-.foot{position:absolute;left:80px;bottom:36px;font-size:15px;color:#b0a9c4}
 </style></head><body>
 <svg class="shards" viewBox="0 0 1840 900" preserveAspectRatio="none"><polygon points="0,0 620,0 220,900 0,900"/><polygon points="1180,0 1840,0 1840,420"/><polygon points="1400,900 1840,560 1840,900"/></svg>
 <div class="left"><div class="brand"><img src="$M/icon-144.png">Squawk Back</div>
 <div class="eyebrow">$3</div><h1>$4</h1><p>$5</p></div>
 <div class="shot"><img src="$M/raw/$1"><div class="av"></div>$6</div>
-<div class="foot">Decision support only · fictional sample data</div>
 </body></html>
 HTML
 "${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --virtual-time-budget=2000 --screenshot=$M/$2 --window-size=1840,900 --allow-file-access-from-files file://$D/page.html >/dev/null 2>&1
