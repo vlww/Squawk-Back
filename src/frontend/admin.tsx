@@ -158,7 +158,9 @@ function FleetPanel({ status, onStart }: { status: Status; onStart: (k: 'load' |
           <SectionMessage appearance="success" title={job.kind === 'load' ? 'Sample fleet loaded' : 'Re-scan complete'}>
             <Text>
               {job.kind === 'load'
-                ? `${job.result.created ?? 0} write-ups created${job.result.existing ? ` (${job.result.existing} were already there)` : ''}. `
+                ? job.result.created
+                  ? `${job.result.created} write-ups created${job.result.existing ? `, ${job.result.existing} were already there` : ''}. `
+                  : `All ${job.result.existing ?? 0} sample write-ups were already loaded. `
                 : ''}
               {`${job.result.chronic ?? 0} chronic defects linked across ${job.result.linked ?? 0} write-ups.`}
             </Text>

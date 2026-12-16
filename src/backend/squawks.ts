@@ -83,13 +83,21 @@ export function jiraDateTime(iso: string): string {
 }
 
 /**
- * All squawks in the tech log, optionally only those created recently.
- * Squawks are filtered by tail in code so no JQL on custom fields is needed.
+ * Squawks in the tech log, optionally for one tail and/or created recently.
+ * Tail numbers are stored normalized (upper case), so JQL can match exactly.
  */
-export async function loadSquawks(setup: SetupState, opts: { createdWithinDays?: number } = {}): Promise<Squawk[]> {
+export async function loadSquawks(
+  setup: SetupState,
+  opts: { createdWithinDays?: number; tail?: string } = {},
+): Promise<Squawk[]> {
   let jql = `project = ${setup.projectId} AND issuetype = ${setup.squawkTypeId}`;
+  if (opts.tail) jql += ` AND cf[${cfNumber(setup.fieldIds.tail)}] = "${opts.tail.replace(/["\\]/g, '')}"`;
   if (opts.createdWithinDays) jql += ` AND created >= -${Math.ceil(opts.createdWithinDays)}d`;
   jql += ' ORDER BY created ASC';
   const issues = await searchAll(jql, issueFields(setup.fieldIds), [PROP_REPEAT], 2000);
   return issues.map((i) => toSquawk(i, setup));
+}
+
+function cfNumber(fieldId: string): string {
+  return fieldId.replace('customfield_', '');
 }

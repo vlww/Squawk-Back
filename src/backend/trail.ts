@@ -55,11 +55,11 @@ export async function getTrail(issueKey: string): Promise<Trail> {
 
   const self = toSquawk(issue, setup);
   const config = await getConfig();
-  const all = await loadSquawks(setup);
-  const tailSquawks = all.filter((s) => s.tail === self.tail);
+  const all = self.tail ? await loadSquawks(setup, { tail: self.tail }) : [];
+  const tailSquawks = all;
   const background = tailSquawks.map((s) => s.text);
 
-  const chronicKey = isChronic ? self.key : self.repeat?.chronicKey ?? (self.parentKey && all.length ? self.parentKey : undefined);
+  const chronicKey = isChronic ? self.key : self.repeat?.chronicKey ?? self.parentKey;
   const groupMembers = chronicKey
     ? all.filter((s) => s.repeat?.chronicKey === chronicKey || s.parentKey === chronicKey)
     : !isChronic && self.repeat?.matches?.length

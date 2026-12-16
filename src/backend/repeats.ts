@@ -2,7 +2,7 @@ import { detectChronicGroups, findRepeats, type ChronicGroup } from '../engine';
 import { ATA_TITLES, CHRONIC_LABEL, DISCLAIMER, LINK_TYPE, PROP_REPEAT } from './constants';
 import { enc, jira, JiraError, mapLimit } from './jira';
 import { chronicTitle } from './title';
-import { issueFields, jiraDateTime, loadSquawks, toSquawk, type RepeatProperty, type Squawk } from './squawks';
+import { issueFields, jiraDateTime, loadSquawks, toIso, toSquawk, type RepeatProperty, type Squawk } from './squawks';
 import { getConfig, type SetupState } from './store';
 
 /** Called by the issue-created trigger. */
@@ -15,6 +15,7 @@ export async function checkNewSquawk(setup: SetupState, issueKey: string): Promi
   if (String(issue.fields?.issuetype?.id) !== setup.squawkTypeId) return;
 
   const squawk = toSquawk(issue, setup);
+  await normalizeFields(setup, issue, squawk);
   if (!squawk.tail || !squawk.ata) {
     await setRepeatProperty(squawk.key, { matches: [], checkedAt: new Date().toISOString() });
     return;
@@ -22,7 +23,7 @@ export async function checkNewSquawk(setup: SetupState, issueKey: string): Promi
 
   const config = await getConfig();
   // Write-ups reported within the window were created within it too (or later).
-  const history = await loadSquawks(setup, { createdWithinDays: config.windowDays + 2 });
+  const history = await loadSquawks(setup, { createdWithinDays: config.windowDays + 2, tail: squawk.tail });
   const matches = findRepeats(
     squawk,
     history.filter((h) => h.key !== squawk.key),
@@ -84,7 +85,7 @@ async function applyGroup(setup: SetupState, group: GroupInput): Promise<string>
   // When the group grows, refresh the chronic summary and description.
   let allMembers = members;
   if (group.chronicKey) {
-    const existing = await chronicMembers(setup, group.chronicKey);
+    const existing = await chronicMembers(setup, group.chronicKey, members[0].tail);
     const seen = new Set(members.map((m) => m.key));
     allMembers = [...members, ...existing.filter((e) => !seen.has(e.key))].sort(
       (a, b) => Date.parse(a.reportedAt) - Date.parse(b.reportedAt),
@@ -163,9 +164,22 @@ function chronicFields(setup: SetupState, members: Squawk[]) {
   };
 }
 
-async function chronicMembers(setup: SetupState, chronicKey: string): Promise<Squawk[]> {
-  const all = await loadSquawks(setup);
+async function chronicMembers(setup: SetupState, chronicKey: string, tail: string): Promise<Squawk[]> {
+  const all = await loadSquawks(setup, { tail });
   return all.filter((s) => s.repeat?.chronicKey === chronicKey || s.parentKey === chronicKey);
+}
+
+/** Store tail and ATA in canonical form so lookups by JQL match exactly. */
+async function normalizeFields(setup: SetupState, issue: any, squawk: Squawk): Promise<void> {
+  const ids = setup.fieldIds;
+  const rawTail = issue.fields?.[ids.tail];
+  const rawAta = issue.fields?.[ids.ata];
+  const fields: Record<string, string> = {};
+  if (typeof rawTail === 'string' && squawk.tail && rawTail !== squawk.tail) fields[ids.tail] = squawk.tail;
+  if (typeof rawAta === 'string' && squawk.ata && rawAta !== squawk.ata) fields[ids.ata] = squawk.ata;
+  // Reported Date defaults to when the write-up was entered.
+  if (!issue.fields?.[ids.reported] && squawk.created) fields[ids.reported] = jiraDateTime(toIso(squawk.created));
+  if (Object.keys(fields).length) await jira('PUT', `/rest/api/3/issue/${enc(squawk.key)}`, { fields });
 }
 
 async function setRepeatProperty(issueKey: string, value: RepeatProperty): Promise<void> {
