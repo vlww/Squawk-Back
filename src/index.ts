@@ -9,6 +9,7 @@ import { refreshAll } from './backend/cache';
 import { ensureSetup } from './backend/setup';
 import { getConfig, getJob, getSetup, saveConfig, saveJob, updateJob, type JobKind } from './backend/store';
 import { getTrail } from './backend/trail';
+import { getFleetView } from './backend/reliability';
 
 const jobs = new Queue({ key: 'squawk-back-jobs' });
 const STALE_JOB_MS = 16 * 60 * 1000;
@@ -22,6 +23,10 @@ resolver.define('getTrail', async ({ context }) => {
   if (!key) return { mode: 'other' };
   return getTrail(key);
 });
+
+/* ---------- Fleet Reliability page ---------- */
+
+resolver.define('getFleetView', async () => getFleetView());
 
 /* ---------- Admin page ---------- */
 

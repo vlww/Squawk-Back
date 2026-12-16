@@ -26,6 +26,15 @@ modules:
         projectKey:
           - TLOG
           - SQWK
+  jira:globalPage:
+    - key: fleet-reliability
+      title: Fleet Reliability
+      icon: resource:assets;icon.svg
+      resource: fleet
+      resolver:
+        function: resolver
+      render: native
+      layout: native
   jira:adminPage:
     - key: squawk-admin
       title: Squawk Back
@@ -202,6 +211,8 @@ modules:
 resources:
   - key: trail
     path: src/frontend/trail.tsx
+  - key: fleet
+    path: src/frontend/fleet.tsx
   - key: admin
     path: src/frontend/admin.tsx
   - key: context
