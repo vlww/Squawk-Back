@@ -4,7 +4,7 @@
 M="$(cd "$(dirname "$0")" && pwd)"
 D="$(mktemp -d)"
 cat > $D/page.html <<HTML
-<!DOCTYPE html><html><head><style>*{margin:0}body{width:580px;height:330px;overflow:hidden;background:#2a1052}
+<!DOCTYPE html><html><head><style>*{margin:0}body{width:580px;height:330px;overflow:hidden;background:#1f0838}
 img{position:absolute;left:0;top:0;transform-origin:0 0;transform:scale($5) translate(-$3px,-$4px)}</style></head>
 <body><img src="$M/raw/$1"></body></html>
 HTML
