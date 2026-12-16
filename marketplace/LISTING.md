@@ -8,10 +8,10 @@ Everything here is ready to paste into the Marketplace Partner portal. All scree
 |---|---|---|
 | App logo | `icon-144.png` | 144 × 144 PNG, bounded chiclet, no Atlassian logos |
 | Banner | `banner-1120x548.png` | 1120 × 548 PNG (source: `banner.html`) |
-| Screenshots | `screenshot-1-fleet.png` … `screenshot-5-setup.png` | 1840 × 900 PNG, app shown inside Jira |
+| Screenshots | `screenshot-1-fleet.png` … `screenshot-6-chronic.png` | 1840 × 900 PNG, app shown inside Jira |
 | Highlight crops | `highlights/*-580x330.png` | 580 × 330 PNG |
 
-Screenshots are rebuilt with `compose.sh` from raw captures. The raw captures are git-ignored because they show the site owner's avatar; the composed versions mask it.
+Screenshots are rebuilt with `compose.sh` and highlights with `highlight.sh`, from raw captures. The raw captures are git-ignored because they show the site owner's avatar; the composed versions mask it.
 
 ## Name and tagline
 
@@ -38,11 +38,12 @@ Squawk Back reads every new aircraft defect write-up ("squawk") in Jira, links r
 
 ## Screenshot captions (≤ 220)
 
-1. Fleet Reliability: write-ups per aircraft and ATA chapter. Red cells are open chronic defects; red and amber tiles count overdue and near-due MEL deferrals.
+1. Eagle Eye on the Squawk Back home page: write-ups per aircraft and ATA chapter. Red cells are open chronic defects; tiles count the repeat rate and MEL deferrals coming due.
 2. Squawk Trail on a write-up: five reports of the same hydraulic fault in 24 days, linked automatically although each was worded differently.
 3. Fix effectiveness: the pressure switch was replaced twice and the fault came back within 6 days each time, so Squawk Back suggests looking upstream.
-4. Squawk Box in Rovo Chat: fix history for a tail and chapter, with dates and work item keys, from data in your own Jira site.
+4. Ask Squawk Box opens Rovo Chat on the agent: fix history for a tail and chapter, with dates and work item keys, from data in your own Jira site.
 5. One-click setup: creates the Tech Log project, fields and work types, and loads a fictional 10-aircraft fleet with planted repeat defects.
+6. Chronic defects: each one shows write-ups, failed fixes and what to consider next; three or more failed fixes flag it for engineering review.
 
 ## Long description
 
@@ -54,8 +55,8 @@ Squawk Back reads every new aircraft defect write-up ("squawk") in Jira, links r
 - **Squawk Trail panel** on every write-up: the repeat timeline, fixes tried, match scores and open deferrals.
 - **Fix effectiveness.** Spots the same part replaced repeatedly, repeated resets or no-fault-found, and parts swapping, then suggests what to consider next.
 - **MEL deferral tracking.** Category B, C and D due dates are derived automatically (3, 10 and 120 days). Overdue deferrals show in red everywhere.
-- **Fleet Reliability page.** A heat map, the top chronic defects, deferrals due and the 30-day repeat rate. Everything is clickable.
-- **Squawk Box Rovo agent.** Find repeat defects, get fix history, list deferrals due and summarize fleet health.
+- **Squawk Back home.** Eagle Eye heat map, chronic defects, deferrals due and the 30-day repeat rate. Everything is clickable.
+- **Squawk Box Rovo agent.** Find repeat defects, get fix history, list deferrals due and summarize fleet health. Ask Squawk Box buttons open it with the right question.
 - **One-click sample fleet.** Lets you evaluate it on an empty site in two minutes.
 
 **Runs on Atlassian.** No external services, no AI models in the app, no data leaves your site. Settings and a per-aircraft cache are kept in Forge storage.

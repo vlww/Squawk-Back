@@ -7,7 +7,6 @@ modules:
       resource: panel
       resolver:
         function: resolver
-      viewportSize: large
       displayConditions:
         projectKey:
           - TLOG
