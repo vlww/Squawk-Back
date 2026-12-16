@@ -73,8 +73,8 @@ function App() {
       setStatus(s);
       setError(null);
       if (isBusy(s.job)) timer.current = setTimeout(refresh, 2000);
-    } catch (e: any) {
-      setError(String(e?.message ?? e));
+    } catch {
+      setError('Squawk Back could not read its status. Refresh the page to try again.');
     }
   }, []);
 
@@ -86,8 +86,12 @@ function App() {
   }, [refresh]);
 
   const start = async (kind: 'load' | 'rescan' | 'reset') => {
-    const res = await call<{ ok: boolean; message?: string }>('startJob', { kind });
-    if (!res.ok) setError(res.message ?? 'Could not start.');
+    try {
+      const res = await call<{ ok: boolean; message?: string }>('startJob', { kind });
+      if (!res.ok) setError(res.message ?? 'Could not start.');
+    } catch {
+      setError('The job could not be started. Please try again in a moment.');
+    }
     await refresh();
   };
 
@@ -298,7 +302,7 @@ function SettingsPanel({ status, onSaved, onRescan }: { status: Status; onSaved:
       threshold: Number(threshold),
       windowDays: Number(windowDays),
       minOccurrences: Number(minOccurrences),
-    });
+    }).catch(() => ({ ok: false, message: 'Settings could not be saved. Please try again.' }));
     setSaving(false);
     setMessage(res.ok ? { ok: true, text: 'Saved. New write-ups use these settings.' } : { ok: false, text: res.message ?? 'Not saved.' });
     if (res.ok) onSaved();
