@@ -117,3 +117,18 @@ describe('sample deferrals', () => {
     expect(deferred.some((s) => s.deferral!.category === 'D')).toBe(true);
   });
 });
+
+describe('engineering review flag', () => {
+  it('is not raised for a three-write-up fault with two different fixes', () => {
+    const a = analyzeFixes(
+      [
+        { key: 'P-1', reportedAt: ago(24), summary: '#2 PACK TRIP IN CLIMB', correctiveAction: 'Reset pack, ops check good.', statusCategory: 'done' },
+        { key: 'P-2', reportedAt: ago(15), summary: 'R pack tripped', correctiveAction: 'Replaced pack outlet temp sensor.', statusCategory: 'done' },
+        { key: 'P-3', reportedAt: ago(5), summary: 'R PACK FAULT', statusCategory: 'new' },
+      ],
+      '21',
+      TODAY,
+    );
+    expect(a.escalate).toBe(false);
+  });
+});

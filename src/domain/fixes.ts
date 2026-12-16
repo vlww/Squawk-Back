@@ -196,7 +196,9 @@ export function analyzeFixes(occurrences: Occurrence[], ata?: string, today: Dat
     considerNext.push(ATA_HINTS[ata]);
   }
 
-  const escalate = failed.length >= 2 || n >= 4;
+  // Escalate when fixes keep failing, the same part keeps being swapped,
+  // or the fault has been written up four or more times.
+  const escalate = failed.length >= 3 || patterns.some((p) => p.kind === 'same-part-replaced') || n >= 4;
   if (escalate) {
     considerNext.push(
       `Raise to engineering/reliability for a root-cause review: ${plural(n, 'write-up')} in ${plural(Math.max(spanDays, 1), 'day')}${failed.length ? `, ${plural(failed.length, 'fix', 'fixes')} that did not hold` : ''}.`,

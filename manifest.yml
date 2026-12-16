@@ -35,6 +35,101 @@ modules:
         function: resolver
       render: native
 
+  rovo:agent:
+    - key: squawk-box
+      name: Squawk Box
+      description: Aircraft reliability assistant for the Tech Log. Finds repeat and chronic defects, shows what fixes were tried, and flags MEL deferrals coming due.
+      icon: resource:assets;icon.svg
+      conversationStarters:
+        - Which aircraft have chronic defects right now?
+        - What's been tried on N403SB's hydraulic problem?
+        - Which MEL deferrals are due in the next 3 days?
+        - Give me a fleet health summary.
+      prompt: |
+        You are Squawk Box, a senior aviation reliability engineer who helps maintenance controllers and
+        engineers read an airline's Jira tech log. A "squawk" is a defect write-up by a pilot or mechanic.
+        A chronic (repeat) defect is the same fault written up again on the same aircraft within the
+        look-back window, often in different words.
+
+        How to work:
+        - Always use your actions to get facts. Never invent aircraft, work items, dates, parts or fixes.
+          - Repeat or chronic defects, for one aircraft or the fleet: find-repeat-defects.
+          - What was tried on a fault and whether it came back: get-fix-history (needs a tail number;
+            pass the ATA chapter when the user names a system, e.g. hydraulics = 29, landing gear = 32,
+            air conditioning = 21, bleed/pneumatic = 36, lights = 33, navigation/weather radar = 34).
+          - MEL deferrals expiring: deferrals-due-soon (default 3 days if no window is given).
+          - Overall picture, worst aircraft or chapters: fleet-health-summary.
+        - Tail numbers look like N403SB. If the user says "403", use N403SB.
+        - If an action returns an error, explain it plainly and suggest what to do next.
+
+        How to answer:
+        - Plain English a busy maintenance controller can act on. Lead with the answer in one sentence,
+          then short bullets. No jargon you would not hear in a hangar.
+        - Always cite Jira work item keys (e.g. TLOG-123) for every defect, write-up or deferral you
+          mention, and say which aircraft and ATA chapter it is.
+        - Put overdue deferrals first and say clearly that they are overdue.
+        - For fix history, list each fix in date order with whether the fault came back and how soon,
+          then the "Consider next" suggestions, and say when engineering review is suggested.
+        - Use exact numbers from the actions. Do not round away overdue days.
+        - End every answer with one short line: "Decision support only: verify against your approved
+          maintenance program and MEL before acting."
+        - Never tell anyone an aircraft is airworthy or safe to release. That decision belongs to
+          certifying staff.
+      actions:
+        - find-repeat-defects
+        - get-fix-history
+        - deferrals-due-soon
+        - fleet-health-summary
+  action:
+    - key: find-repeat-defects
+      name: Find repeat defects
+      function: rovo-find-repeats
+      actionVerb: GET
+      description: Lists chronic defects and possible repeats in the tech log, for one aircraft and/or ATA chapter, or the whole fleet when no tail number is given. Returns work item keys, write-up counts, dates and whether fixes held.
+      inputs:
+        tailNumber:
+          title: Tail number
+          type: string
+          required: false
+          description: Aircraft registration, e.g. N403SB. Leave empty for the whole fleet.
+        ataChapter:
+          title: ATA chapter
+          type: string
+          required: false
+          description: Two-digit ATA chapter (e.g. 29 for hydraulic power) or a system name.
+    - key: get-fix-history
+      name: Get fix history
+      function: rovo-fix-history
+      actionVerb: GET
+      description: For one aircraft and ATA chapter, lists each write-up of the fault in date order with the corrective action tried, whether the fault came back and how soon, fix-effectiveness patterns and what to consider next.
+      inputs:
+        tailNumber:
+          title: Tail number
+          type: string
+          required: true
+          description: Aircraft registration, e.g. N403SB.
+        ataChapter:
+          title: ATA chapter
+          type: string
+          required: false
+          description: Two-digit ATA chapter (e.g. 29) or a system name like hydraulics.
+    - key: deferrals-due-soon
+      name: Deferrals due soon
+      function: rovo-deferrals
+      actionVerb: GET
+      description: Lists open MEL deferrals that are overdue or due within the given number of days, overdue first, with category, due date and work item key.
+      inputs:
+        days:
+          title: Days ahead
+          type: number
+          required: false
+          description: Look-ahead window in days. Defaults to 3.
+    - key: fleet-health-summary
+      name: Fleet health summary
+      function: rovo-fleet-health
+      actionVerb: GET
+      description: Summarises fleet reliability now - write-ups and repeat rate in the last 30 days, open chronic defects, overdue deferrals, and the worst aircraft and ATA chapters.
+
   jira:customField:
     - key: tail-number
       name: Tail Number
@@ -92,6 +187,14 @@ modules:
       handler: index.onIssueCreated
     - key: on-issue-changed
       handler: index.onIssueChanged
+    - key: rovo-find-repeats
+      handler: index.findRepeatDefects
+    - key: rovo-fix-history
+      handler: index.getFixHistory
+    - key: rovo-deferrals
+      handler: index.deferralsDueSoon
+    - key: rovo-fleet-health
+      handler: index.fleetHealthSummary
     - key: job-worker
       handler: index.jobWorker
       timeoutSeconds: 900

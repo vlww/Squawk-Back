@@ -155,3 +155,5 @@ function friendlyError(e: unknown): string {
   const msg = e instanceof Error ? e.message : String(e);
   return msg.length < 200 && !msg.includes('{') ? msg : 'Something unexpected went wrong. Run it again; finished work is kept.';
 }
+
+export { deferralsDueSoon, findRepeatDefects, fleetHealthSummary, getFixHistory } from './backend/rovo';
