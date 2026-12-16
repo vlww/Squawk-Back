@@ -8,6 +8,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p ui",
     "lint": "forge lint",
+    "contrast": "node scripts/contrast.mjs",
     "build:ui": "node ui/build.mjs",
     "deploy": "npm run build:ui && forge deploy"
   },

@@ -66,6 +66,10 @@
   --crimson: #c8102e; /* white text 5.9:1 */
   --crimson-deep: #5a0a16;
   --crimson-soft: #ff8a98; /* on dark purple 6.8:1 */
+  /* graphical marks (WCAG 1.4.11: 3:1 against what they sit on) */
+  --strip-dot: var(--crimson);
+  --strip-now: var(--gold-400);
+  --chronic-edge: var(--crimson);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --t-fast: 150ms;
@@ -169,10 +173,10 @@ h1, h2, h3, h4, p { margin: 0; }
 .strip-end--r { right: 0; }
 .strip-dot {
   position: absolute; top: 24px; width: 11px; height: 11px; margin: -5px 0 0 -5px; border-radius: 50%;
-  background: var(--strip-dot, var(--crimson)); box-shadow: 0 0 0 2px var(--strip-bg, var(--purple-900));
+  background: var(--strip-dot); box-shadow: 0 0 0 2px var(--strip-bg, var(--purple-900));
   animation: dot-in var(--t-mid) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 90ms + 80ms);
 }
-.strip-dot.is-now { background: var(--gold-400); }
+.strip-dot.is-now { background: var(--strip-now); }
 .strip-gap {
   position: absolute; top: 2px; transform: translateX(-50%);
   font-family: var(--font-mono); font-size: var(--fs-2xs); font-weight: 600; color: var(--strip-text, var(--grey-100));

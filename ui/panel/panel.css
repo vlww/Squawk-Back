@@ -33,6 +33,7 @@
   --skel-shine: var(--ds-background-neutral-hovered, #091e4224);
   --empty-text: var(--muted);
   --crimson-soft-text: var(--crimson-text);
+  --strip-now: #9e6500; /* gold-400 is too light on white for a mark */
 }
 html[data-color-mode='dark'] {
   --accent: #c9b6f2; /* 9.6:1 on #1d2125 */
@@ -44,6 +45,8 @@ html[data-color-mode='dark'] {
   --ask-quiet-bg: rgba(201, 182, 242, 0.08);
   --ask-quiet-line: rgba(201, 182, 242, 0.32);
   --ask-quiet-hover: rgba(201, 182, 242, 0.14);
+  --strip-dot: #ef4560;
+  --strip-now: var(--gold-400);
 }
 
 html, body { background: transparent; color: var(--text); }
@@ -57,6 +60,8 @@ a.mono { font-size: var(--fs-sm); }
 
 /* ---------- header ---------- */
 .t-head { display: flex; align-items: center; gap: var(--sp-3); }
+.t-mark { border: 0; padding: 0; background: none; cursor: pointer; display: inline-flex; border-radius: var(--radius-md); transition: transform var(--t-fast) var(--ease-out); }
+.t-mark:hover { transform: scale(1.06); }
 .t-id { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2); }
 .t-ata { font-size: var(--fs-sm); font-weight: 600; }
 .t-sub { color: var(--muted); font-size: var(--fs-md); }
@@ -124,6 +129,16 @@ a.mono { font-size: var(--fs-sm); }
 .due.is-over { color: var(--crimson-text); }
 .due.is-soon { color: var(--gold-text); }
 .history summary { cursor: pointer; font-size: var(--fs-sm); color: var(--muted); margin-bottom: var(--sp-2); }
+
+/* ---------- back to home ---------- */
+.home-link {
+  align-self: flex-start;
+  font-family: var(--font-display); font-weight: 600; font-size: var(--fs-md);
+  letter-spacing: var(--track-label); text-transform: uppercase; color: var(--accent);
+}
+.home-link span { display: inline-block; transition: transform var(--t-fast) var(--ease-out); }
+.home-link:hover { text-decoration: none; }
+.home-link:hover span { transform: translateX(3px); }
 
 /* ---------- states ---------- */
 .empty { padding: var(--sp-5) var(--sp-3); }

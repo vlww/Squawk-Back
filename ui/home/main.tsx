@@ -4,9 +4,10 @@ import { view } from '@forge/bridge';
 import { daysUntil, localDay, localToday } from '../../src/domain/mel';
 import type { FleetView } from '../../src/backend/reliability';
 import type { Check } from '../../src/backend/checks';
-import { call, fmtShort, go } from '../shared/api';
+import { call, fmtShort, go, techLogHref } from '../shared/api';
 import { AskButton } from '../shared/AskButton';
 import { Eagle, melWindow, Plate, RecurrenceStrip, Ring, useCountUp } from '../shared/kit';
+import { markTourSeen, Tour, tourSeen } from './tour';
 import '../shared/base.css';
 import './home.css';
 
@@ -28,6 +29,8 @@ function App() {
   const [error, setError] = useState(false);
   const [tab, setTab] = useState<Tab>('eye');
   const [adminHref, setAdminHref] = useState<string | null>(null);
+  const [accountId, setAccountId] = useState<string | null>(null);
+  const [touring, setTouring] = useState(false);
 
   useEffect(() => {
     call<FleetView>('getFleetView').then(setData).catch(() => setError(true));
@@ -36,16 +39,31 @@ function App() {
       .then((ctx: any) => {
         const m = String(ctx?.localId ?? '').match(/extension\/([0-9a-f-]+)\/([0-9a-f-]+)\//);
         if (m) setAdminHref(`/jira/settings/apps/${m[1]}/${m[2]}`);
+        setAccountId(String(ctx?.accountId ?? ''));
       })
-      .catch(() => undefined);
+      .catch(() => setAccountId(''));
   }, []);
 
   const ready = data?.mode === 'ready' ? data : null;
+  const projectKey = data && data.mode !== 'not-ready' ? data.projectKey : undefined;
   const openAdmin = adminHref ? { label: 'Open admin', onClick: () => go(adminHref) } : undefined;
+
+  const startTour = () => {
+    setTab('eye');
+    setTouring(true);
+  };
+  // First visit with data: show the tour once the heat map has drawn.
+  useEffect(() => {
+    if (!ready || accountId === null || tourSeen(accountId)) return;
+    markTourSeen(accountId);
+    const id = setTimeout(startTour, 700);
+    return () => clearTimeout(id);
+  }, [ready, accountId]);
 
   return (
     <div className="home">
-      <Masthead />
+      <Masthead projectKey={projectKey} onTour={ready ? startTour : undefined} />
+      {touring && <Tour onClose={() => setTouring(false)} />}
       {error ? (
         <Empty text="Couldn't load the fleet. Refresh to try again." />
       ) : !data ? (
@@ -75,7 +93,7 @@ function App() {
 
 /* ---------------- masthead ---------------- */
 
-function Masthead() {
+function Masthead({ projectKey, onTour }: { projectKey?: string; onTour?: () => void }) {
   return (
     <header className="masthead">
       <svg className="shards" viewBox="0 0 1200 160" preserveAspectRatio="xMidYMid slice" aria-hidden>
@@ -90,7 +108,21 @@ function Masthead() {
           <p className="tagline">Catch the defects that keep coming back</p>
         </div>
       </div>
-      <AskButton prompt="Give me a fleet health summary." />
+      <div className="mast-actions">
+        {projectKey && (
+          <a className="techlog" href="#" data-tour="techlog" title="All squawks, newest first" onClick={(e) => (e.preventDefault(), go(techLogHref(projectKey)))}>
+            Tech Log <span aria-hidden>→</span>
+          </a>
+        )}
+        {onTour && (
+          <button type="button" className="help" onClick={onTour} aria-label="Take the tour" title="Tour">
+            ?
+          </button>
+        )}
+        <span data-tour="ask">
+          <AskButton prompt="Give me a fleet health summary." />
+        </span>
+      </div>
     </header>
   );
 }
@@ -178,6 +210,9 @@ function EagleEye({ view }: { view: Ready }) {
     setTip({ x: r.left + r.width / 2, y: r.top, ...t });
   };
   const sweepEnd = (view.rows.length + view.atas.length) * 14 + 250;
+  // The tour spotlights the busiest open chronic cell.
+  const hottest = Math.max(0, ...view.rows.flatMap((r) => r.cells.filter((c) => c.chronic === 'open').map((c) => c.count)));
+  let tourCell = false;
 
   return (
     <section className="card eye">
@@ -210,6 +245,7 @@ function EagleEye({ view }: { view: Ready }) {
                 <button
                   key={c.ata}
                   className={`cell mono ${c.chronic === 'none' ? `s${shade(c.count)}` : `is-${c.chronic}`}`}
+                  data-tour={c.chronic === 'open' && c.count === hottest && !tourCell && (tourCell = true) ? 'chronic' : undefined}
                   style={{ ['--d' as string]: ri + ci }}
                   disabled={!c.count}
                   aria-label={`${r.tail} ATA ${c.ata}: ${c.count} write-ups`}
@@ -355,7 +391,7 @@ function Deferrals({ view }: { view: Ready }) {
 /* ---------------- Setup ---------------- */
 
 const WHERE: Array<[string, string]> = [
-  ['Home', 'Apps → Squawk Back'],
+  ['Home', 'Tech Log → Squawk Back tab, or Apps'],
   ['Squawk Trail', 'Write-up → Apps → Squawk Trail'],
   ['Repeat status', 'Write-up sidebar → Squawk Back'],
   ['Squawk Box', 'Ask Squawk Box, or Ask Rovo → agents'],

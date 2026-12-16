@@ -32,6 +32,18 @@ modules:
       resolver:
         function: resolver
       layout: basic
+  jira:projectPage:
+    - key: squawk-back-project
+      title: Squawk Back
+      icon: resource:assets;icon.svg
+      resource: home
+      resolver:
+        function: resolver
+      layout: basic
+      displayConditions:
+        projectKey:
+          - TLOG
+          - SQWK
   jira:adminPage:
     - key: squawk-admin
       title: Squawk Back

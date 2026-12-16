@@ -21,7 +21,7 @@ Airlines have to catch repeat and chronic defects, where one fault keeps returni
 | **Fix effectiveness** | Flags the same part replaced again and again, repeated resets or no-fault-found, and parts swapping. Suggests what to **consider next** and when to escalate to engineering. |
 | **Sidebar status** | Repeat badge, deferral countdown and "5 write-ups · 4 fixes failed", one click from the full trail. |
 | **MEL deferrals** | Due dates for categories B, C and D are derived automatically (3, 10 and 120 days); A is as entered. Overdue shows in crimson everywhere. |
-| **Squawk Back home** | Apps → Squawk Back. Stat tiles, plus tabs for **Eagle Eye** (a heat map of tails × ATA chapters), **Chronic Defects**, **Deferrals** and **Setup**. Every element opens the matching work items. Due dates use the viewer's local time zone. |
+| **Squawk Back home** | As a tab in the Tech Log space, and under Apps → Squawk Back. A first-run tour, a **Tech Log →** link to every squawk, stat tiles, plus tabs for **Eagle Eye** (a heat map of tails × ATA chapters), **Chronic Defects**, **Deferrals** and **Setup**. Every element opens the matching work items. Due dates use the viewer's local time zone. |
 | **Squawk Box (Rovo agent)** | `findRepeatDefects`, `getFixHistory`, `deferralsDueSoon` and `fleetHealthSummary`, with conversation starters. **Ask Squawk Box** buttons on the home page, panel and sidebar open Rovo Chat straight on the agent with a question about that aircraft. |
 | **One-click sample fleet** | 154 fictional write-ups across 10 aircraft (N401SB–N410SB), with 8 planted repeat patterns in varied wording. Idempotent, and resettable. |
 
@@ -34,12 +34,14 @@ Airlines have to catch repeat and chronic defects, where one fault keeps returni
 ## For judges: install and test in under 3 minutes
 
 1. **Install** Squawk Back on your Jira Cloud site with the installation link from the submission. Accept the scopes.
-2. Open **⚙ Settings → Apps**, then **Squawk Back** under *Apps* in the left menu.
-3. Click **Load sample fleet data**. Wait about 2 minutes on a fresh site; Jira takes a minute to publish the app's custom fields, and the page shows progress. When it's done, *Setup status* shows **5 of 5 ready**.
-4. Click **Open Squawk Back home** (or **Apps → Squawk Back** in the top bar). In **Eagle Eye**, crimson cells are chronic defects. Click the **N403SB / 29** cell to open the hydraulic chronic defect.
-5. Open any linked write-up, such as *L SYS HYD PRESS LO LT ON DURING TAXI*. In **Apps → Squawk Trail** (or the *Squawk Back* sidebar section) you'll see five differently worded reports linked as one fault, and the pressure switch replaced twice without fixing it.
-6. Try live detection: **Create** a *Squawk* in the *Tech Log* project with Tail Number `N407SB`, ATA Chapter `21` and summary `R pack tripped off in climb again`. Within a few seconds it's linked to the existing *Right pack tripping off in climb* chronic defect.
-7. Click **Ask Squawk Box** on the home page or in the Squawk Trail panel. Rovo Chat opens on the Squawk Box agent and asks about that aircraft. You can also open **Ask Rovo** in the top bar, click the agent name at the top of the chat and choose **Squawk Box**.
+2. Open **⚙ Settings → Apps**, then **Squawk Back** under *Apps* in the left menu. Click **Load sample data** and wait about 2 minutes (Jira takes a minute to publish the app's custom fields on a fresh site; the page shows progress).
+3. Click **Open Squawk Back**. It opens inside the **Tech Log** space, where Squawk Back has its own tab.
+4. A three-step **tour** runs on your first visit. Reopen it any time with **?** in the header.
+5. In **Eagle Eye**, crimson cells are chronic defects. Click the **N403SB / 29** cell to open the hydraulic Chronic Defect.
+6. Open one of its write-ups, such as *L SYS HYD PRESS LO LT ON DURING TAXI*. The **Squawk Trail** panel shows five differently worded reports linked as one fault, with the pressure switch replaced twice without fixing it. **Squawk Back home →** at the bottom (or in the sidebar section) takes you back.
+7. Click **Ask Squawk Box**. Rovo Chat opens on the Squawk Box agent with a question about that aircraft. (Or open **Ask Rovo**, click the agent name at the top of the chat and choose **Squawk Box**.)
+
+Optional, live detection: **Create** a *Squawk* in the Tech Log with Tail Number `N407SB`, ATA Chapter `21` and summary `R pack tripped off in climb again`. Within a few seconds it's linked to the existing *Right pack tripping off in climb* chronic defect.
 
 *Reset sample data* on the admin page puts the demo back in its original state at any time.
 
@@ -68,6 +70,7 @@ Jira event (work item created/updated/deleted)
 - `ui/`: Custom UI (React + our own CSS, bundled with esbuild, no CDNs) for the home page and the Squawk Trail panel. `ui/shared/` holds the design tokens, shared components (tail plate, recurrence strip, deferral ring) and the Ask Squawk Box button. `ui/fonts/` bundles Barlow Condensed, Inter and JetBrains Mono as woff2, under the SIL Open Font License (license files included).
 - `src/frontend/`: UI Kit sidebar and admin page.
 - `assets/brand/`: the Squawk Back eagle logo (`squawk_eagle_shards.svg` for the app icon and agent, `squawk_eagle_transparent.svg` for the UI) and the work type icons (eagle on purple for Squawk, on crimson for Chronic Defect).
+- `scripts/contrast.mjs`: WCAG 2.1 AA contrast check over the UI's CSS variables, for the home page and the panel in Jira light and dark mode (`npm run contrast`).
 - Long jobs (load, reset, re-scan) run on a Forge queue consumer with a 15-minute timeout. The admin page polls their progress.
 
 Data stays in your site: Jira work items, plus Forge storage for settings and a per-aircraft cache. Scopes: `read:jira-work`, `write:jira-work`, `manage:jira-configuration`, `manage:jira-project`, `storage:app`.

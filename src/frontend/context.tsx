@@ -16,17 +16,38 @@ import ForgeReconciler, {
   Text,
   xcss,
 } from '@forge/react';
-import { rovo } from '@forge/bridge';
+import { rovo, router, view } from '@forge/bridge';
 import { localizeTrail } from '../shared/localize';
 import type { Trail, TrailReady } from '../shared/types';
 import { call } from './call';
 import { chapterLabel, DeferralLozenge, RepeatLozenge, TrailBody } from './ui/trail-view';
+
+let projectKey: string | undefined;
+
+/** Squawk Back home, inside this project (the Tech Log project page). */
+function goHome() {
+  void router.navigate(
+    projectKey ? { target: 'module', moduleKey: 'squawk-back-project', projectKey } : { target: 'module', moduleKey: 'fleet-reliability' },
+  );
+}
+
+function HomeLink() {
+  return (
+    <Button appearance="subtle" onClick={goHome}>
+      Squawk Back home →
+    </Button>
+  );
+}
 
 function App() {
   const [trail, setTrail] = useState<Trail | null>(null);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    view
+      .getContext()
+      .then((ctx: any) => (projectKey = ctx?.extension?.project?.key))
+      .catch(() => undefined);
     call<Trail>('getTrail')
       .then((t) => setTrail(t.mode === 'squawk' || t.mode === 'chronic' ? localizeTrail(t) : t))
       .catch(() => setTrail({ mode: 'error', message: 'Could not load repeat status. Refresh to try again.' }));
@@ -40,11 +61,18 @@ function App() {
       </Inline>
     );
   }
-  if (trail.mode !== 'squawk' && trail.mode !== 'chronic') return <TrailBody trail={trail} />;
+  if (trail.mode !== 'squawk' && trail.mode !== 'chronic') {
+    return (
+      <Stack space="space.100">
+        <TrailBody trail={trail} />
+        <HomeLink />
+      </Stack>
+    );
+  }
 
   return (
     <>
-      <Glance trail={trail} onOpen={() => setOpen(true)} />
+      <GlanceWithHome trail={trail} onOpen={() => setOpen(true)} />
       <ModalTransition>
         {open && (
           <Modal onClose={() => setOpen(false)} width="x-large">
@@ -119,6 +147,17 @@ function Glance({ trail, onOpen }: { trail: TrailReady; onOpen: () => void }) {
         </Inline>
       </Stack>
     </Box>
+  );
+}
+
+function GlanceWithHome(props: { trail: TrailReady; onOpen: () => void }) {
+  return (
+    <Stack space="space.100">
+      <Glance {...props} />
+      <Box>
+        <HomeLink />
+      </Box>
+    </Stack>
   );
 }
 

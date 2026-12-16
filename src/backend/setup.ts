@@ -32,6 +32,7 @@ export async function ensureSetup(leadAccountId: string, onWait?: (attempt: numb
   const iconsFor = previous?.iconsFor ?? {};
   await ensureTypeIcon(squawkType, SQUAWK_TYPE_PNG, iconsFor);
   await ensureTypeIcon(chronicType, CHRONIC_TYPE_PNG, iconsFor);
+  await ensureProjectBranding(project, iconsFor);
   const state: SetupState = {
     ...previous,
     iconsFor,
@@ -166,6 +167,42 @@ async function ensureTypeIcon(type: any, pngBase64: string, done: Record<string,
   }
 }
 
+export const PROJECT_DESCRIPTION =
+  'Aircraft defect write-ups (squawks), checked for repeats by Squawk Back. Open the Squawk Back tab in this space.';
+
+/**
+ * Make the Tech Log recognizably part of Squawk Back: eagle icon and a
+ * one-line description. Cosmetic: failures are logged, never block setup.
+ */
+async function ensureProjectBranding(project: { id: string; key: string }, done: Record<string, number>): Promise<void> {
+  try {
+    const current = await jira<any>('GET', `/rest/api/3/project/${enc(project.key)}`);
+    if (current?.description !== PROJECT_DESCRIPTION) {
+      await jira('PUT', `/rest/api/3/project/${enc(project.key)}`, { description: PROJECT_DESCRIPTION });
+    }
+  } catch (e) {
+    console.warn('Could not set project description', String(e));
+  }
+  const doneKey = `project:${project.id}:v${ICON_VERSION}`;
+  if (done[doneKey]) return;
+  try {
+    const res = await api
+      .asApp()
+      .requestJira(assumeTrustedRoute(`/rest/api/3/project/${enc(project.key)}/avatar2?x=0&y=0&size=128`), {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'image/png', 'X-Atlassian-Token': 'no-check' },
+        body: Buffer.from(SQUAWK_TYPE_PNG, 'base64') as any,
+      });
+    const text = await res.text();
+    if (!res.ok) throw new Error(`project avatar upload ${res.status}: ${text.slice(0, 200)}`);
+    const id = String(JSON.parse(text).id);
+    await jira('PUT', `/rest/api/3/project/${enc(project.key)}/avatar`, { id });
+    done[doneKey] = Number(id);
+  } catch (e) {
+    console.warn('Could not set project icon', String(e));
+  }
+}
+
 async function ensureLinkType(): Promise<void> {
   const { issueLinkTypes } = await jira<{ issueLinkTypes: any[] }>('GET', '/rest/api/3/issueLinkType');
   if (issueLinkTypes.some((t) => t.name === LINK_TYPE.name)) return;
@@ -183,7 +220,7 @@ async function ensureProject(leadAccountId: string): Promise<{ id: string; key: 
       created = await jira('POST', '/rest/api/3/project', {
       key,
       name: PROJECT_NAME,
-      description: 'Aircraft defect write-ups (squawks). Repeat detection by Squawk Back. Sample data is fictional.',
+      description: PROJECT_DESCRIPTION,
       leadAccountId,
       projectTypeKey: 'software',
       projectTemplateKey: 'com.pyxis.greenhopper.jira:gh-simplified-kanban-classic',

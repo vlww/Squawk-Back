@@ -5,7 +5,7 @@ import { daysUntil, localToday } from '../../src/domain/mel';
 import type { FixAttempt } from '../../src/domain/fixes';
 import { localizeTrail } from '../../src/shared/localize';
 import type { Trail, TrailItem, TrailReady } from '../../src/shared/types';
-import { browse, call, fmtShort } from '../shared/api';
+import { browse, call, fmtShort, goHome } from '../shared/api';
 import { AskButton } from '../shared/AskButton';
 import { Eagle, melWindow, Plate, RecurrenceStrip, Ring, Wrench } from '../shared/kit';
 import '../shared/base.css';
@@ -15,6 +15,10 @@ function App() {
   const [trail, setTrail] = useState<Trail | null>(null);
   useEffect(() => {
     view.theme?.enable?.().catch(() => undefined);
+    view
+      .getContext()
+      .then((ctx: any) => (projectKey = ctx?.extension?.project?.key))
+      .catch(() => undefined);
     call<Trail>('getTrail')
       .then((t) => setTrail(t.mode === 'squawk' || t.mode === 'chronic' ? localizeTrail(t) : t))
       .catch(() => setTrail({ mode: 'error', message: '' }));
@@ -25,6 +29,17 @@ function App() {
   if (trail.mode === 'not-ready') return <Empty text="Not set up yet. An admin can set it up in Jira settings → Apps." />;
   if (trail.mode === 'other') return <Empty text="Squawk Trail works on Tech Log write-ups." />;
   return <TrailView t={trail} />;
+}
+
+let projectKey: string | undefined;
+
+/** Back to Squawk Back home, inside this project. */
+function HomeLink() {
+  return (
+    <a href="#" className="home-link" onClick={(e) => (e.preventDefault(), goHome(projectKey))}>
+      Squawk Back home <span aria-hidden>→</span>
+    </a>
+  );
 }
 
 const link = (key: string, className = 'mono') => (
@@ -56,7 +71,9 @@ function TrailView({ t }: { t: TrailReady }) {
   return (
     <div className="trail">
       <header className="t-head">
-        <Eagle size={30} tile />
+        <button type="button" className="t-mark" onClick={() => goHome(projectKey)} title="Squawk Back home" aria-label="Squawk Back home">
+          <Eagle size={30} tile />
+        </button>
         <div className="t-id">
           {t.repeatStatus === 'chronic' ? (
             <span className="pill pill--chronic">Chronic{count ? ` · ${count}` : ''}</span>
@@ -143,6 +160,8 @@ function TrailView({ t }: { t: TrailReady }) {
           </ul>
         </details>
       )}
+
+      <HomeLink />
     </div>
   );
 }
@@ -219,6 +238,7 @@ function Empty({ text }: { text: string }) {
     <div className="empty">
       <Eagle size={48} tile />
       <p>{text}</p>
+      <HomeLink />
     </div>
   );
 }

@@ -100,9 +100,8 @@ function App() {
       <Stack space="space.300">
         <Stack space="space.100">
           <Text>
-            A <Strong>squawk</Strong> is a defect write-up from a pilot or mechanic, and the same fault often comes back on the
-            same aircraft described in different words. Squawk Back reads every new write-up, spots those repeats and groups them
-            as a <Strong>Chronic Defect</Strong>, so the fault gets a root-cause fix instead of another reset.
+            A <Strong>squawk</Strong> is a defect write-up. Squawk Back spots the same fault coming back on the same
+            aircraft, even in different words, and groups it as a <Strong>Chronic Defect</Strong>.
           </Text>
         </Stack>
 
@@ -184,9 +183,8 @@ function FleetPanel({ status, onStart }: { status: Status; onStart: (k: 'load' |
           {status.project ? <Lozenge appearance="success">Tech Log ready</Lozenge> : <Lozenge>Not set up</Lozenge>}
         </Inline>
         <Text>
-          Load a fictional fleet of 10 aircraft (N401SB–N410SB) with about 150 write-ups from the last 60 days. Eight repeat
-          defects are hidden in it, each written in different words. The first load also creates the Tech Log project, its
-          fields and work types. Loading again only adds what is missing. It takes about two minutes.
+          10 fictional aircraft, about 150 write-ups, 8 hidden repeat defects. The first load also creates the Tech Log
+          project. About two minutes.
         </Text>
 
         {status.counts && !empty && (
@@ -233,22 +231,28 @@ function FleetPanel({ status, onStart }: { status: Status; onStart: (k: 'load' |
           </SectionMessage>
         )}
 
-        <Inline space="space.100">
-          <Button appearance="primary" isDisabled={busy} onClick={() => onStart('load')}>
-            {busy && job?.kind === 'load' ? 'Loading…' : 'Load sample fleet data'}
+        <Inline space="space.100" shouldWrap>
+          {status.project && !empty && (
+            <Button
+              appearance="primary"
+              isDisabled={busy}
+              onClick={() => void router.navigate({ target: 'module', moduleKey: 'squawk-back-project', projectKey: status.project!.key })}
+            >
+              Open Squawk Back
+            </Button>
+          )}
+          <Button appearance={empty ? 'primary' : 'default'} isDisabled={busy} onClick={() => onStart('load')}>
+            {busy && job?.kind === 'load' ? 'Loading…' : empty ? 'Load sample data' : 'Load again'}
           </Button>
+          {status.project && !empty && (
+            <LinkButton href={`/browse/${status.project.key}`} appearance="subtle">
+              Open Tech Log
+            </LinkButton>
+          )}
           {status.project && (
             <Button appearance="subtle" isDisabled={busy} onClick={() => setConfirmReset(true)}>
               Reset sample data
             </Button>
-          )}
-          {status.project && !empty && (
-            <LinkButton href={`/browse/${status.project.key}`} appearance="default">
-              Open Tech Log
-            </LinkButton>
-          )}
-          {status.project && !empty && (
-            <Button onClick={() => void router.navigate({ target: 'module', moduleKey: 'fleet-reliability' })}>Open Squawk Back home</Button>
           )}
         </Inline>
       </Stack>
@@ -338,7 +342,7 @@ function SettingsPanel({ status, onSaved, onRescan }: { status: Status; onSaved:
           </SectionMessage>
         )}
         <Inline space="space.100">
-          <Button appearance="primary" onClick={save} isDisabled={saving}>
+          <Button onClick={save} isDisabled={saving}>
             Save settings
           </Button>
           <Button onClick={onRescan} isDisabled={busy || !status.project}>
