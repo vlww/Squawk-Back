@@ -126,7 +126,9 @@ export async function jobWorker(event: AsyncEvent) {
   const progress = (step: string, value: number) => updateJob({ status: 'running', step, progress: value });
   try {
     await progress('Setting up the Tech Log project', 5);
-    const setup = await ensureSetup(body.accountId);
+    const setup = await ensureSetup(body.accountId, () =>
+      progress('Waiting for Jira to finish creating the app fields (first run only, up to 2 minutes)', 6),
+    );
     let result;
     if (body.kind === 'load') {
       result = await loadSampleFleet(setup, progress);

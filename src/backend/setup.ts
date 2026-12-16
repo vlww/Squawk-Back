@@ -5,6 +5,7 @@ import {
   LINK_TYPE,
   PROJECT_KEY,
   PROJECT_NAME,
+  FALLBACK_PROJECT_NAME,
   SQUAWK_TYPE,
   type FieldIds,
   type FieldName,
@@ -17,8 +18,8 @@ import { getSetup, saveSetup, type SetupState } from './store';
  * Make sure everything the app needs exists on this site.
  * Safe to run any number of times: each step finds before it creates.
  */
-export async function ensureSetup(leadAccountId: string): Promise<SetupState> {
-  const fieldIds = await resolveFieldIds();
+export async function ensureSetup(leadAccountId: string, onWait?: (attempt: number) => Promise<void>): Promise<SetupState> {
+  const fieldIds = await waitForFieldIds(onWait);
   const squawkType = await ensureIssueType(SQUAWK_TYPE, 'A defect write-up from the tech log (pilot or maintenance).', 0);
   const chronicType = await ensureChronicType();
   await ensureLinkType();
@@ -42,7 +43,37 @@ export async function ensureSetup(leadAccountId: string): Promise<SetupState> {
 
 /** Find the ids Jira gave our Forge custom fields (customfield_NNNNN). */
 export async function resolveFieldIds(): Promise<FieldIds> {
-  const fields = await jira<any[]>('GET', '/rest/api/3/field');
+  return findFieldIds(await jira<any[]>('GET', '/rest/api/3/field'));
+}
+
+/**
+ * Right after install Jira can take a minute or two before the app can see
+ * its own custom fields. Poll (and try the field search API) before giving up.
+ */
+export async function waitForFieldIds(onWait?: (attempt: number) => Promise<void>, maxWaitMs = 240_000): Promise<FieldIds> {
+  const started = Date.now();
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await resolveFieldIds();
+    } catch (e) {
+      try {
+        const all: any[] = [];
+        for (const name of ['Tail Number', 'ATA Chapter', 'Station', 'Deferral Category', 'Deferral Due Date', 'Reported Date', 'Corrective Action']) {
+          const r = await jira<{ values: any[] }>('GET', `/rest/api/3/field/search?type=custom&maxResults=50&expand=key&query=${enc(name)}`);
+          all.push(...(r.values ?? []));
+        }
+        return findFieldIds(all);
+      } catch {
+        // fall through to wait
+      }
+      if (Date.now() - started > maxWaitMs) throw e;
+      if (onWait) await onWait(attempt);
+      await new Promise((r) => setTimeout(r, 15_000));
+    }
+  }
+}
+
+function findFieldIds(fields: any[]): FieldIds {
   // Several environments of the app (development, production) can be
   // installed on one site; each owns its own copy of the fields.
   let env = '';
@@ -111,11 +142,14 @@ async function ensureLinkType(): Promise<void> {
 }
 
 async function ensureProject(leadAccountId: string): Promise<{ id: string; key: string }> {
-  for (const key of [PROJECT_KEY, FALLBACK_PROJECT_KEY]) {
+  const names = [PROJECT_NAME, FALLBACK_PROJECT_NAME];
+  for (const [i, key] of [PROJECT_KEY, FALLBACK_PROJECT_KEY].entries()) {
     const existing = await jiraOptional('GET', `/rest/api/3/project/${enc(key)}`);
-    if (existing && existing.name === PROJECT_NAME) return { id: String(existing.id), key: existing.key };
+    if (existing && names.includes(existing.name)) return { id: String(existing.id), key: existing.key };
     if (existing) continue; // key taken by someone else's project
-    const created = await jira('POST', '/rest/api/3/project', {
+    let created: any;
+    try {
+      created = await jira('POST', '/rest/api/3/project', {
       key,
       name: PROJECT_NAME,
       description: 'Aircraft defect write-ups (squawks). Repeat detection by Squawk Back. Sample data is fictional.',
@@ -123,7 +157,15 @@ async function ensureProject(leadAccountId: string): Promise<{ id: string; key: 
       projectTypeKey: 'software',
       projectTemplateKey: 'com.pyxis.greenhopper.jira:gh-simplified-kanban-classic',
       assigneeType: 'UNASSIGNED',
-    });
+      });
+    } catch (e) {
+      // e.g. the key still belongs to a project in the trash
+      if (e instanceof JiraError && e.status === 400) {
+        console.warn(`Could not create project ${key}, trying the next key`, e.body.slice(0, 300));
+        continue;
+      }
+      throw e;
+    }
     return { id: String(created.id), key: created.key };
   }
   throw new Error(`Project keys ${PROJECT_KEY} and ${FALLBACK_PROJECT_KEY} are both in use by other projects.`);

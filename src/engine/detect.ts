@@ -48,6 +48,8 @@ export function candidatesFor(squawk: SquawkRecord, history: SquawkRecord[], con
   const tail = normalizeTail(squawk.tail);
   const ata = normalizeAta(squawk.ata);
   const at = Date.parse(squawk.reportedAt);
+  // Without a tail number and chapter there is nothing to compare against.
+  if (!tail || !squawk.ata.trim() || ata === '00') return [];
   return history.filter((h) => {
     if (h.id === squawk.id) return false;
     if (normalizeTail(h.tail) !== tail || normalizeAta(h.ata) !== ata) return false;

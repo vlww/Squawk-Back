@@ -184,3 +184,12 @@ describe('chronic title', () => {
     ).toBe('Left hydraulic pressure low light');
   });
 });
+
+describe('missing tail or chapter', () => {
+  it('never matches write-ups without a tail number or ATA chapter', () => {
+    const hyd = 'HYD PRESS LO L SYS';
+    expect(findRepeats(record('b', '', '29', hyd, 0), [record('a', '', '29', hyd, 5)])).toEqual([]);
+    expect(findRepeats(record('b', 'N403SB', '', hyd, 0), [record('a', 'N403SB', '', hyd, 5)])).toEqual([]);
+    expect(detectChronicGroups([record('a', '', '', hyd, 5), record('b', '', '', hyd, 0)])).toEqual([]);
+  });
+});

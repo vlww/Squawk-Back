@@ -1,6 +1,8 @@
 export const PROJECT_KEY = 'TLOG';
 export const FALLBACK_PROJECT_KEY = 'SQWK';
 export const PROJECT_NAME = 'Tech Log';
+/** Used if "Tech Log" is taken, e.g. by a project still in the trash. */
+export const FALLBACK_PROJECT_NAME = 'Squawk Back Tech Log';
 
 export const SQUAWK_TYPE = 'Squawk';
 export const CHRONIC_TYPE = 'Chronic Defect';
