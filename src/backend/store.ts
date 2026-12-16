@@ -11,6 +11,8 @@ export interface SetupState {
   chronicIsParent: boolean;
   fieldIds: FieldIds;
   doneTransitionStatus?: string;
+  /** Work type id → avatar id we set, so icons upload once. */
+  iconsFor?: Record<string, number>;
 }
 
 export type JobKind = 'load' | 'rescan' | 'reset';

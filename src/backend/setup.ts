@@ -10,7 +10,8 @@ import {
   type FieldIds,
   type FieldName,
 } from './constants';
-import { getAppContext } from '@forge/api';
+import api, { assumeTrustedRoute, getAppContext } from '@forge/api';
+import { CHRONIC_TYPE_PNG, SQUAWK_TYPE_PNG } from './avatars';
 import { enc, jira, JiraError, jiraOptional } from './jira';
 import { getSetup, saveSetup, type SetupState } from './store';
 
@@ -28,8 +29,12 @@ export async function ensureSetup(leadAccountId: string, onWait?: (attempt: numb
   await ensureFieldsOnScreens(project.id, project.key, Object.values(fieldIds));
 
   const previous = await getSetup();
+  const iconsFor = previous?.iconsFor ?? {};
+  await ensureTypeIcon(squawkType, SQUAWK_TYPE_PNG, iconsFor);
+  await ensureTypeIcon(chronicType, CHRONIC_TYPE_PNG, iconsFor);
   const state: SetupState = {
     ...previous,
+    iconsFor,
     projectId: project.id,
     projectKey: project.key,
     squawkTypeId: squawkType.id,
@@ -132,6 +137,31 @@ async function ensureChronicType(): Promise<any> {
   } catch (e) {
     console.warn('Epic-level Chronic Defect type not allowed, using a standard type', String(e));
     return jira('POST', '/rest/api/3/issuetype', { name: CHRONIC_TYPE, description, hierarchyLevel: 0 });
+  }
+}
+
+/**
+ * Give a work type our icon, once per type id. Cosmetic: a failure here is
+ * logged and never blocks setup.
+ */
+async function ensureTypeIcon(type: any, pngBase64: string, done: Record<string, number>): Promise<void> {
+  const id = String(type.id);
+  if (done[id]) return;
+  try {
+    const res = await api
+      .asApp()
+      .requestJira(assumeTrustedRoute(`/rest/api/3/universal_avatar/type/issuetype/owner/${enc(id)}?x=0&y=0&size=128`), {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'image/png', 'X-Atlassian-Token': 'no-check' },
+        body: Buffer.from(pngBase64, 'base64') as any,
+      });
+    const text = await res.text();
+    if (!res.ok) throw new Error(`avatar upload ${res.status}: ${text.slice(0, 200)}`);
+    const avatarId = Number(JSON.parse(text).id);
+    await jira('PUT', `/rest/api/3/issuetype/${enc(id)}`, { avatarId });
+    done[id] = avatarId;
+  } catch (e) {
+    console.warn('Could not set work type icon', id, String(e));
   }
 }
 

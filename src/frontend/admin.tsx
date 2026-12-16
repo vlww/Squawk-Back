@@ -127,7 +127,7 @@ function FleetPanel({ status, onStart }: { status: Status; onStart: (k: 'load' |
         <Text>
           Load a fictional fleet of 10 aircraft (N401SB–N410SB) with about 150 write-ups from the last 60 days. Eight repeat
           defects are hidden in it, each written in different words. The first load also creates the Tech Log project, its
-          fields and issue types. Loading again only adds what is missing.
+          fields and work types. Loading again only adds what is missing.
         </Text>
 
         {status.counts && (
