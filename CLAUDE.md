@@ -5,6 +5,7 @@ Repo: https://github.com/vlww/Squawk-Back
 
 - **Hard deadline: Dec 22, 2026, 12:00pm PT.** No changes allowed after that.
 - **Judging: Jan 5 – Feb 3, 2027.** Everything (deployed app, demo site, install) must keep working until then. Don't break production after the deadline.
+- Judges' app runs branch judges-live (28d6883 + tour fix). Never deploy main to the judges' app.
 
 ## Category and bonus targets
 - Category: **Apps for Specialized Industries**.
