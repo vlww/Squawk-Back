@@ -252,7 +252,7 @@ a:hover { text-decoration: underline; }
 .home > .empty { margin-top: var(--sp-6); }
 
 /* ---------- first-run tour ---------- */
-.tour { position: absolute; z-index: 50; top: 0; left: 0; right: 0; }
+.tour { position: absolute; z-index: 50; top: 0; left: 0; width: 100%; } /* portalled into <body> */
 .tour-catch { position: absolute; inset: 0; }
 .tour-spot {
   position: absolute; pointer-events: none; border-radius: var(--radius-md);
@@ -265,7 +265,7 @@ a:hover { text-decoration: underline; }
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
   animation: rise var(--t-mid) var(--ease-out) both;
 }
-.tour-card.is-above { transform: translateY(-100%); animation-name: fade-in; }
+.tour-card.is-above { animation-name: fade-in; }
 .tour-top { display: flex; align-items: center; justify-content: space-between; }
 .tour-n { color: var(--gold-300); font-size: var(--fs-sm); }
 .tour-dots { display: inline-flex; gap: 5px; }
