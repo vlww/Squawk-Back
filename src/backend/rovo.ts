@@ -10,6 +10,15 @@ import { getFleet } from './cache';
 import { ATA_TITLES, DISCLAIMER } from './constants';
 import { getSetup } from './store';
 import { canBrowseProject } from './authz';
+import { isNeedsAuth } from './jira';
+
+export const CONSENT_MESSAGE =
+  'Squawk Box needs your permission to read Jira as you. Open Squawk Back once (Apps → Squawk Back), click Allow access, then ask again.';
+
+/** Message for a failed action: a clear consent prompt, or the generic fallback. */
+function failure(e: unknown, fallback: string) {
+  return { error: isNeedsAuth(e) ? CONSENT_MESSAGE : fallback };
+}
 
 export const NO_ACCESS_MESSAGE =
   "You don't have access to the Tech Log project, so Squawk Box can't share its data. Ask a Jira admin for Browse projects permission.";
@@ -45,7 +54,7 @@ async function fleetOrMessage() {
   if (!setup) return { error: 'Squawk Back is not set up on this site yet. A Jira admin can load the sample fleet from the Squawk Back admin page.' };
   // The cache is read as the app, so first check the person asking can browse the Tech Log.
   if (!(await canBrowseProject(setup.projectId))) return { error: NO_ACCESS_MESSAGE };
-  const fleet = await getFleet(setup);
+  const fleet = await getFleet(setup, 'user');
   if (!fleet.length) return { error: 'The Tech Log has no write-ups yet. A Jira admin can load the sample fleet from the Squawk Back admin page.' };
   return { fleet };
 }
@@ -83,7 +92,7 @@ export async function findRepeatDefects(payload: any) {
     };
   } catch (e) {
     console.error('findRepeatDefects failed', String(e));
-    return { error: 'Could not read the tech log right now. Please try again.' };
+    return failure(e, 'Could not read the tech log right now. Please try again.');
   }
 }
 
@@ -125,7 +134,7 @@ export async function getFixHistory(payload: any) {
     };
   } catch (e) {
     console.error('getFixHistory failed', String(e));
-    return { error: 'Could not read the fix history right now. Please try again.' };
+    return failure(e, 'Could not read the fix history right now. Please try again.');
   }
 }
 
@@ -154,7 +163,7 @@ export async function deferralsDueSoon(payload: any) {
     };
   } catch (e) {
     console.error('deferralsDueSoon failed', String(e));
-    return { error: 'Could not read deferrals right now. Please try again.' };
+    return failure(e, 'Could not read deferrals right now. Please try again.');
   }
 }
 
@@ -183,6 +192,6 @@ export async function fleetHealthSummary() {
     };
   } catch (e) {
     console.error('fleetHealthSummary failed', String(e));
-    return { error: 'Could not build the fleet summary right now. Please try again.' };
+    return failure(e, 'Could not build the fleet summary right now. Please try again.');
   }
 }

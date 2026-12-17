@@ -4,7 +4,7 @@ import { view } from '@forge/bridge';
 import { daysUntil, localDay, localToday } from '../../src/domain/mel';
 import type { FleetView } from '../../src/backend/reliability';
 import type { Check } from '../../src/backend/checks';
-import { call, fmtShort, go, techLogHref } from '../shared/api';
+import { call, CONSENT_TEXT, fmtShort, go, needsConsent, techLogHref } from '../shared/api';
 import { AskButton } from '../shared/AskButton';
 import { Eagle, melWindow, Plate, RecurrenceStrip, Ring, useCountUp } from '../shared/kit';
 import { markTourSeen, Tour, tourSeen } from './tour';
@@ -26,14 +26,16 @@ const stripPrefix = (s: string) => s.replace(/^N\w+ · ATA \d+ · /, '');
 
 function App() {
   const [data, setData] = useState<FleetView | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('eye');
   const [adminHref, setAdminHref] = useState<string | null>(null);
   const [accountId, setAccountId] = useState<string | null>(null);
   const [touring, setTouring] = useState(false);
 
   useEffect(() => {
-    call<FleetView>('getFleetView').then(setData).catch(() => setError(true));
+    call<FleetView>('getFleetView')
+      .then(setData)
+      .catch((e) => setError(needsConsent(e) ? CONSENT_TEXT : "Couldn't load the fleet. Refresh to try again."));
     view
       .getContext()
       .then((ctx: any) => {
@@ -65,7 +67,7 @@ function App() {
       <Masthead projectKey={projectKey} onTour={ready ? startTour : undefined} />
       {touring && <Tour onClose={() => setTouring(false)} />}
       {error ? (
-        <Empty text="Couldn't load the fleet. Refresh to try again." />
+        <Empty text={error} />
       ) : !data ? (
         <Skeleton />
       ) : data.mode === 'no-access' ? (

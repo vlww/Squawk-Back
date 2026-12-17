@@ -1,3 +1,8 @@
+/*
+ * Setup runs only inside the background job queue, after a Jira admin starts it from the
+ * admin page. It uses app-level Jira access (jira() / asApp) because no user is present
+ * there and creating the project, fields, work types, schemes and link type needs admin rights.
+ */
 import {
   CHRONIC_TYPE,
   FALLBACK_PROJECT_KEY,
@@ -49,6 +54,7 @@ export async function ensureSetup(leadAccountId: string, onWait?: (attempt: numb
 
 /** Find the ids Jira gave our Forge custom fields (customfield_NNNNN). */
 export async function resolveFieldIds(): Promise<FieldIds> {
+  // App-level access: called from the setup job (no user present) to find the app's own fields.
   return findFieldIds(await jira<any[]>('GET', '/rest/api/3/field'));
 }
 
@@ -79,7 +85,7 @@ export async function waitForFieldIds(onWait?: (attempt: number) => Promise<void
   }
 }
 
-function findFieldIds(fields: any[]): FieldIds {
+export function findFieldIds(fields: any[]): FieldIds {
   // Several environments of the app (development, production) can be
   // installed on one site; each owns its own copy of the fields.
   let env = '';
@@ -150,6 +156,7 @@ async function ensureTypeIcon(type: any, pngBase64: string, done: Record<string,
   const doneKey = `${id}:v${ICON_VERSION}`;
   if (done[doneKey]) return;
   try {
+    // App-level access: runs in the setup job (no user present) and changing work type icons needs admin rights.
     const res = await api
       .asApp()
       .requestJira(assumeTrustedRoute(`/rest/api/3/universal_avatar/type/issuetype/owner/${enc(id)}?x=0&y=0&size=128`), {
@@ -186,6 +193,7 @@ async function ensureProjectBranding(project: { id: string; key: string }, done:
   const doneKey = `project:${project.id}:v${ICON_VERSION}`;
   if (done[doneKey]) return;
   try {
+    // App-level access: runs in the setup job (no user present) and changing the project avatar needs project admin rights.
     const res = await api
       .asApp()
       .requestJira(assumeTrustedRoute(`/rest/api/3/project/${enc(project.key)}/avatar2?x=0&y=0&size=128`), {

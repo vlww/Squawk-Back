@@ -1,3 +1,7 @@
+/*
+ * Sample fleet load and reset run only in the background job queue (no user present),
+ * after a Jira admin starts them, so their Jira calls use app-level access (jira() / asApp).
+ */
 import { reportedAt, SAMPLE_SQUAWKS, type SampleSquawk } from '../sample/fleet';
 import { CHRONIC_LABEL, PROP_SAMPLE, SAMPLE_LABEL } from './constants';
 import { dueDateFor, formatCategory } from '../domain/mel';

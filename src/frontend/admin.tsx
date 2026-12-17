@@ -27,7 +27,7 @@ import ForgeReconciler, {
   xcss,
 } from '@forge/react';
 import { router } from '@forge/bridge';
-import { call } from './call';
+import { call, CONSENT_TEXT, needsConsent } from './call';
 import type { DetectionConfig } from '../engine';
 import type { JobState } from '../backend/store';
 import type { Check } from '../backend/checks';
@@ -76,8 +76,8 @@ function App() {
       setStatus(s);
       setError(null);
       if (isBusy(s.job)) timer.current = setTimeout(refresh, 2000);
-    } catch {
-      setError('Squawk Back could not read its status. Refresh the page to try again.');
+    } catch (e) {
+      setError(needsConsent(e) ? CONSENT_TEXT : 'Squawk Back could not read its status. Refresh the page to try again.');
     }
   }, []);
 

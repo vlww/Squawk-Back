@@ -5,7 +5,7 @@ import { daysUntil, localToday } from '../../src/domain/mel';
 import type { FixAttempt } from '../../src/domain/fixes';
 import { localizeTrail } from '../../src/shared/localize';
 import type { Trail, TrailItem, TrailReady } from '../../src/shared/types';
-import { browse, call, fmtShort, goHome } from '../shared/api';
+import { browse, call, CONSENT_TEXT, fmtShort, goHome, needsConsent } from '../shared/api';
 import { AskButton } from '../shared/AskButton';
 import { Eagle, melWindow, Plate, RecurrenceStrip, Ring, Wrench } from '../shared/kit';
 import '../shared/base.css';
@@ -21,11 +21,11 @@ function App() {
       .catch(() => undefined);
     call<Trail>('getTrail')
       .then((t) => setTrail(t.mode === 'squawk' || t.mode === 'chronic' ? localizeTrail(t) : t))
-      .catch(() => setTrail({ mode: 'error', message: '' }));
+      .catch((e) => setTrail({ mode: 'error', message: needsConsent(e) ? CONSENT_TEXT : '' }));
   }, []);
 
   if (!trail) return <Loading />;
-  if (trail.mode === 'error') return <Empty text="Couldn't load. Refresh to try again." />;
+  if (trail.mode === 'error') return <Empty text={trail.message || "Couldn't load. Refresh to try again."} />;
   if (trail.mode === 'not-ready') return <Empty text="Not set up yet. An admin can set it up in Jira settings → Apps." />;
   if (trail.mode === 'other') return <Empty text="Squawk Trail works on Tech Log write-ups." />;
   if (trail.mode === 'no-access') return <Empty text="You don't have access to the Tech Log. Ask a Jira admin for Browse projects permission." />;

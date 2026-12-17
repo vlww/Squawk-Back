@@ -13,7 +13,8 @@ const getTrail = vi.fn();
 const getFleetView = vi.fn();
 const setupChecks = vi.fn();
 const getFleet = vi.fn();
-const jira = vi.fn();
+const jiraAsUser = vi.fn();
+const needsAuth = () => Object.assign(new Error('Authentication Required'), { name: 'NEEDS_AUTHENTICATION_ERR' });
 const push = vi.fn();
 
 vi.mock('@forge/events', () => ({ Queue: class { push = push; } }));
@@ -23,7 +24,7 @@ vi.mock('../src/backend/trail', () => ({ getTrail }));
 vi.mock('../src/backend/reliability', () => ({ getFleetView }));
 vi.mock('../src/backend/checks', () => ({ setupChecks }));
 vi.mock('../src/backend/cache', () => ({ getFleet }));
-vi.mock('../src/backend/jira', () => ({ jira }));
+vi.mock('../src/backend/jira', () => ({ jiraAsUser, isNeedsAuth: (e: any) => e?.name === 'NEEDS_AUTHENTICATION_ERR' }));
 
 const r = await import('../src/resolvers');
 const rovo = await import('../src/backend/rovo');
@@ -41,7 +42,7 @@ beforeEach(() => {
   getFleetView.mockResolvedValue({ mode: 'ready' });
   setupChecks.mockResolvedValue([{ id: 'project', state: 'ok' }]);
   getFleet.mockResolvedValue([]);
-  jira.mockResolvedValue({ count: 3 });
+  jiraAsUser.mockResolvedValue({ count: 3 });
 });
 
 describe('getTrail', () => {
@@ -111,6 +112,8 @@ describe('admin resolvers', () => {
     authz.isJiraAdmin.mockResolvedValue(true);
     const status = await r.statusResolver(adminContext);
     expect(status).toMatchObject({ counts: { squawks: 3, chronic: 3 }, project: { key: 'TLOG' } });
+    // Counts are read as the admin, not the app.
+    expect(jiraAsUser.mock.calls[0].slice(0, 2)).toEqual(['POST', expect.objectContaining({ value: '/rest/api/3/search/approximate-count' })]);
     expect(await r.startJobResolver({ kind: 'load' }, adminContext)).toEqual({ ok: true });
     expect(push).toHaveBeenCalledWith({ body: { kind: 'load', accountId: 'a1' } });
     expect(await r.saveConfigResolver({ threshold: 0.5, windowDays: 30, minOccurrences: 2 }, adminContext)).toEqual({ ok: true });
@@ -135,6 +138,24 @@ describe('Rovo actions', () => {
     authz.canBrowseProject.mockResolvedValue(true);
     for (const run of actions) expect(await run()).not.toEqual({ error: rovo.NO_ACCESS_MESSAGE });
     expect(getFleet).toHaveBeenCalledTimes(actions.length);
+    expect(getFleet.mock.calls.every(([, as]) => as === 'user')).toBe(true);
     expect(authz.canBrowseProject).toHaveBeenCalledWith('10000');
+  });
+});
+
+describe('user consent', () => {
+  it('lets Forge show "Allow access" from every resolver', async () => {
+    authz.canBrowseProject.mockRejectedValue(needsAuth());
+    authz.isJiraAdmin.mockRejectedValue(needsAuth());
+    await expect(r.trailResolver(issueContext)).rejects.toMatchObject({ name: 'NEEDS_AUTHENTICATION_ERR' });
+    await expect(r.fleetViewResolver()).rejects.toMatchObject({ name: 'NEEDS_AUTHENTICATION_ERR' });
+    await expect(r.setupChecksResolver()).rejects.toMatchObject({ name: 'NEEDS_AUTHENTICATION_ERR' });
+    await expect(r.statusResolver(adminContext)).rejects.toMatchObject({ name: 'NEEDS_AUTHENTICATION_ERR' });
+  });
+
+  it('rethrows a consent error from the admin counts', async () => {
+    authz.isJiraAdmin.mockResolvedValue(true);
+    jiraAsUser.mockRejectedValue(needsAuth());
+    await expect(r.statusResolver(adminContext)).rejects.toMatchObject({ name: 'NEEDS_AUTHENTICATION_ERR' });
   });
 });

@@ -69,3 +69,14 @@ describe('isJiraAdmin', () => {
     expect(await isJiraAdmin()).toBe(false);
   });
 });
+
+describe('consent', () => {
+  const needsAuth = () => Object.assign(new Error('Authentication Required'), { name: 'NEEDS_AUTHENTICATION_ERR' });
+  it('rethrows a missing user consent instead of denying', async () => {
+    onJira.mockRejectedValue(needsAuth());
+    await expect(canBrowseProject('10000')).rejects.toMatchObject({ name: 'NEEDS_AUTHENTICATION_ERR' });
+    requestJira.mockRejectedValue(needsAuth());
+    await expect(canBrowseProject('TLOG')).rejects.toMatchObject({ name: 'NEEDS_AUTHENTICATION_ERR' });
+    await expect(isJiraAdmin()).rejects.toMatchObject({ name: 'NEEDS_AUTHENTICATION_ERR' });
+  });
+});

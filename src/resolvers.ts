@@ -1,16 +1,18 @@
 /**
  * Resolver bodies for the Custom UI and UI Kit modules (wired up in index.ts).
  *
- * Data is read as the app (asApp), so each resolver first checks the invoking
- * user's own Jira permissions (backend/authz) and returns a clean "no access"
- * state when the check fails:
+ * Every Jira read here runs as the invoking user (jiraAsUser / searchAll 'user').
+ * Each resolver also checks the user's own Jira permissions first (backend/authz),
+ * because some answers come from the app's Forge storage cache, and returns a
+ * clean "no access" state when the check fails:
  *  - Trail and fleet views: the user must be able to browse the Tech Log project.
  *  - Admin status, jobs and settings: admin page only, and the user must be a Jira admin.
  */
 import { Queue } from '@forge/events';
 import type { DetectionConfig } from './engine';
 import { PROJECT_NAME } from './backend/constants';
-import { jira } from './backend/jira';
+import { route } from '@forge/api';
+import { isNeedsAuth, jiraAsUser } from './backend/jira';
 import { canBrowseProject, isJiraAdmin } from './backend/authz';
 import { getConfig, getJob, getSetup, saveConfig, saveJob, type JobKind } from './backend/store';
 import { getTrail } from './backend/trail';
@@ -74,6 +76,7 @@ export async function statusResolver(context: any) {
       ]);
       counts = { squawks, chronic };
     } catch (e) {
+      if (isNeedsAuth(e)) throw e;
       console.warn('count failed', String(e));
     }
   }
@@ -97,6 +100,7 @@ export async function startJobResolver(payload: any, context: any) {
     if (age < STALE_JOB_MS) return { ok: false, message: 'A job is already running.' };
   }
   await saveJob({ kind, status: 'queued', step: 'Starting', progress: 2, startedAt: new Date().toISOString() });
+  // Queued only after the Jira admin check above; the job itself runs as the app (no user present).
   await jobs.push({ body: { kind, accountId: context.accountId } });
   return { ok: true };
 }
@@ -115,6 +119,6 @@ export async function saveConfigResolver(payload: any, context: any) {
 }
 
 async function count(jql: string): Promise<number> {
-  const res = await jira<{ count: number }>('POST', '/rest/api/3/search/approximate-count', { jql });
+  const res = await jiraAsUser<{ count: number }>('POST', route`/rest/api/3/search/approximate-count`, { jql });
   return res.count;
 }

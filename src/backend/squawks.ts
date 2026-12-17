@@ -1,6 +1,6 @@
 import { normalizeAta, normalizeTail, type SquawkRecord } from '../engine';
 import { PROP_REPEAT, type FieldIds } from './constants';
-import { searchAll } from './jira';
+import { searchAll, type Actor } from './jira';
 import type { SetupState } from './store';
 
 /** What the app stores on each squawk about its repeat status. */
@@ -89,12 +89,13 @@ export function jiraDateTime(iso: string): string {
 export async function loadSquawks(
   setup: SetupState,
   opts: { createdWithinDays?: number; tail?: string } = {},
+  as: Actor = 'app',
 ): Promise<Squawk[]> {
   let jql = `project = ${setup.projectId} AND issuetype = ${setup.squawkTypeId}`;
   if (opts.tail) jql += ` AND cf[${cfNumber(setup.fieldIds.tail)}] = "${opts.tail.replace(/["\\]/g, '')}"`;
   if (opts.createdWithinDays) jql += ` AND created >= -${Math.ceil(opts.createdWithinDays)}d`;
   jql += ' ORDER BY created ASC';
-  const issues = await searchAll(jql, issueFields(setup.fieldIds), [PROP_REPEAT], 2000);
+  const issues = await searchAll(jql, issueFields(setup.fieldIds), [PROP_REPEAT], 2000, as);
   return issues.map((i) => toSquawk(i, setup));
 }
 

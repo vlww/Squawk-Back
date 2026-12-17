@@ -85,7 +85,7 @@ const browse = (key: string) => `/browse/${encodeURIComponent(key)}`;
 export async function getFleetView(today = new Date()): Promise<FleetView> {
   const setup = await getSetup();
   if (!setup) return { mode: 'not-ready' };
-  const fleet = await getFleet(setup);
+  const fleet = await getFleet(setup, 'user');
   if (!fleet.some((t) => t.squawks.length)) return { mode: 'empty', projectKey: setup.projectKey };
 
   const health = fleetHealth(fleet, today);

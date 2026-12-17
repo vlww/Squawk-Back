@@ -1,3 +1,8 @@
+/*
+ * Repeat detection runs from the work item created/updated/deleted triggers and the
+ * re-scan job, where no user is present, so its Jira calls use app-level access (jira() / asApp).
+ * It also writes links, parents and properties on behalf of the app, not a person.
+ */
 import { detectChronicGroups, findRepeats, type ChronicGroup } from '../engine';
 import { ATA_TITLES, CHRONIC_LABEL, DISCLAIMER, LINK_TYPE, PROP_REPEAT } from './constants';
 import { enc, jira, JiraError, jiraOptional, mapLimit, searchAll } from './jira';

@@ -1,7 +1,7 @@
 import { kvs, WhereConditions } from '@forge/kvs';
 import { normalizeAta, normalizeTail } from '../engine';
 import type { CachedChronic, CachedSquawk, TailCache } from '../shared/types';
-import { searchAll } from './jira';
+import { searchAll, type Actor } from './jira';
 import { loadSquawks, type Squawk } from './squawks';
 import type { SetupState } from './store';
 
@@ -10,6 +10,9 @@ import type { SetupState } from './store';
  * sidebar, the fleet page and Rovo answer from Forge storage instead of
  * re-querying Jira. Rebuilt whenever the app links repeats and when a
  * Tech Log work item is created, updated or deleted.
+ *
+ * Rebuilds read Jira as whoever is present: the user when a page or Rovo
+ * finds the cache empty ('user'), the app for triggers and background jobs ('app').
  */
 
 const VERSION = 2;
@@ -82,12 +85,12 @@ function chronicJql(setup: SetupState, tail?: string) {
 const chronicFields = (setup: SetupState) => ['summary', 'status', setup.fieldIds.ata, setup.fieldIds.tail];
 
 /** Rebuild one aircraft's cache from Jira. */
-export async function refreshTail(setup: SetupState, rawTail: string): Promise<TailCache | undefined> {
+export async function refreshTail(setup: SetupState, rawTail: string, as: Actor = 'app'): Promise<TailCache | undefined> {
   const tail = normalizeTail(rawTail);
   if (!tail) return undefined;
   const [squawks, chronics] = await Promise.all([
-    loadSquawks(setup, { tail }),
-    searchAll(chronicJql(setup, tail), chronicFields(setup)),
+    loadSquawks(setup, { tail }, as),
+    searchAll(chronicJql(setup, tail), chronicFields(setup), [], 1000, as),
   ]);
   if (!squawks.length && !chronics.length) {
     await kvs.delete(keyFor(tail));
@@ -100,10 +103,10 @@ export async function refreshTail(setup: SetupState, rawTail: string): Promise<T
 }
 
 /** Rebuild every aircraft's cache (after a load, reset or re-scan). */
-export async function refreshAll(setup: SetupState): Promise<number> {
+export async function refreshAll(setup: SetupState, as: Actor = 'app'): Promise<number> {
   const [squawks, chronics] = await Promise.all([
-    loadSquawks(setup),
-    searchAll(chronicJql(setup), chronicFields(setup), [], 2000),
+    loadSquawks(setup, {}, as),
+    searchAll(chronicJql(setup), chronicFields(setup), [], 2000, as),
   ]);
   const tails = new Map<string, Squawk[]>();
   for (const s of squawks) {
@@ -123,10 +126,10 @@ export async function refreshAll(setup: SetupState): Promise<number> {
   return tails.size;
 }
 
-export async function getTailCache(setup: SetupState, tail: string): Promise<{ cache?: TailCache; fresh: boolean }> {
+export async function getTailCache(setup: SetupState, tail: string, as: Actor): Promise<{ cache?: TailCache; fresh: boolean }> {
   const stored = await kvs.get<TailCache>(keyFor(tail));
   if (stored && stored.version === VERSION) return { cache: stored, fresh: false };
-  return { cache: await refreshTail(setup, tail), fresh: true };
+  return { cache: await refreshTail(setup, tail, as), fresh: true };
 }
 
 const listTailKeys = () => listKeys(PREFIX);
@@ -144,8 +147,8 @@ async function listKeys(prefix: string): Promise<string[]> {
   return keys;
 }
 
-/** Every cached aircraft. Rebuilds from Jira if the cache is empty. */
-export async function getFleet(setup: SetupState): Promise<TailCache[]> {
+/** Every cached aircraft. Rebuilds from Jira (as `as`) if the cache is empty. */
+export async function getFleet(setup: SetupState, as: Actor): Promise<TailCache[]> {
   const caches: TailCache[] = [];
   let cursor: string | undefined;
   do {
@@ -156,8 +159,8 @@ export async function getFleet(setup: SetupState): Promise<TailCache[]> {
     cursor = page.nextCursor;
   } while (cursor);
   if (caches.length) return caches.sort((a, b) => a.tail.localeCompare(b.tail));
-  const count = await refreshAll(setup);
-  return count ? getFleet(setup) : [];
+  const count = await refreshAll(setup, as);
+  return count ? getFleet(setup, as) : [];
 }
 
 export async function clearCache(): Promise<void> {

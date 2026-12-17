@@ -1,12 +1,14 @@
 /**
  * Permission checks for the user who invoked a resolver or Rovo action.
  *
- * The app reads Jira and Forge storage as itself (asApp), so every
- * user-invoked entry point must first confirm the current user is allowed to
- * see that data. Checks run as the user and fail closed: any error means no access.
+ * Every user-invoked entry point confirms the current user may see Tech Log data
+ * before reading it, including data served from the app's Forge storage cache.
+ * Checks run as the user and fail closed: any error means no access, except a
+ * missing user consent, which is rethrown so Forge can show "Allow access".
  * Both checks use only the read:jira-work scope the app already has.
  */
 import api, { authorize, route } from '@forge/api';
+import { isNeedsAuth } from './jira';
 
 const BROWSE = 'BROWSE_PROJECTS';
 
@@ -28,6 +30,7 @@ export async function canBrowseProject(projectKeyOrId: string | number | undefin
     const body = await res.json();
     return body?.permissions?.[BROWSE]?.havePermission === true;
   } catch (e) {
+    if (isNeedsAuth(e)) throw e;
     console.warn('Browse permission check failed', String(e));
     return false;
   }
@@ -43,6 +46,7 @@ export async function isJiraAdmin(): Promise<boolean> {
     const body = await res.json();
     return body?.permissions?.ADMINISTER?.havePermission === true;
   } catch (e) {
+    if (isNeedsAuth(e)) throw e;
     console.warn('Admin permission check failed', String(e));
     return false;
   }

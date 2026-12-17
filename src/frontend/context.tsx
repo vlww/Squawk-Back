@@ -19,7 +19,7 @@ import ForgeReconciler, {
 import { rovo, router, view } from '@forge/bridge';
 import { localizeTrail } from '../shared/localize';
 import type { Trail, TrailReady } from '../shared/types';
-import { call } from './call';
+import { call, CONSENT_TEXT, needsConsent } from './call';
 import { chapterLabel, DeferralLozenge, RepeatLozenge, TrailBody } from './ui/trail-view';
 
 let projectKey: string | undefined;
@@ -50,7 +50,7 @@ function App() {
       .catch(() => undefined);
     call<Trail>('getTrail')
       .then((t) => setTrail(t.mode === 'squawk' || t.mode === 'chronic' ? localizeTrail(t) : t))
-      .catch(() => setTrail({ mode: 'error', message: 'Could not load repeat status. Refresh to try again.' }));
+      .catch((e) => setTrail({ mode: 'error', message: needsConsent(e) ? CONSENT_TEXT : 'Could not load repeat status. Refresh to try again.' }));
   }, []);
 
   if (!trail) {

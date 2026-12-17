@@ -1,10 +1,12 @@
 /**
- * Setup checklist for the admin page. Each check is read-only and fails
- * soft: a check that cannot run reports "unknown" rather than an error.
+ * Setup checklist for the admin page and home Setup tab. Each check is read-only,
+ * runs as the current user, and fails soft: a check that cannot run reports
+ * "unknown" rather than an error (except a missing user consent, which is rethrown).
  */
 import { CHRONIC_TYPE, FIELD_KEYS, SQUAWK_TYPE } from './constants';
-import { enc, jira, jiraOptional } from './jira';
-import { resolveFieldIds } from './setup';
+import { route } from '@forge/api';
+import { isNeedsAuth, jiraAsUser, JiraError } from './jira';
+import { findFieldIds } from './setup';
 import type { SetupState } from './store';
 
 export type CheckState = 'ok' | 'todo' | 'waiting' | 'unknown';
@@ -19,17 +21,30 @@ async function soft<T>(fn: () => Promise<T>): Promise<T | undefined> {
   try {
     return await fn();
   } catch (e) {
+    // Let Forge show its "Allow access" prompt when the user hasn't granted access yet.
+    if (isNeedsAuth(e)) throw e;
     console.warn('check failed', String(e));
     return undefined;
   }
 }
 
+/** The Tech Log project as the current user sees it; undefined if it doesn't exist or they can't see it. */
+async function projectAsUser(key: string): Promise<any> {
+  try {
+    return await jiraAsUser<any>('GET', route`/rest/api/3/project/${key}`);
+  } catch (e) {
+    if (e instanceof JiraError && e.status === 404) return undefined;
+    throw e;
+  }
+}
+
+/** Read-only checks, made as the current user (admin page and the home Setup tab). */
 export async function setupChecks(setup: SetupState | undefined, squawks: number | undefined): Promise<Check[]> {
   const total = Object.keys(FIELD_KEYS).length;
   const [project, fieldsOk, types] = await Promise.all([
-    setup ? soft(() => jiraOptional<any>('GET', `/rest/api/3/project/${enc(setup.projectKey)}`)) : undefined,
-    soft(async () => (await resolveFieldIds(), true)).then((v) => v ?? false),
-    soft(() => jira<any[]>('GET', '/rest/api/3/issuetype')),
+    setup ? soft(() => projectAsUser(setup.projectKey)) : undefined,
+    soft(async () => (findFieldIds(await jiraAsUser<any[]>('GET', route`/rest/api/3/field`)), true)).then((v) => v ?? false),
+    soft(() => jiraAsUser<any[]>('GET', route`/rest/api/3/issuetype`)),
   ]);
   const typeNames = new Set((types ?? []).filter((t) => !t.scope).map((t) => t.name));
   const typesOk = typeNames.has(SQUAWK_TYPE) && typeNames.has(CHRONIC_TYPE);

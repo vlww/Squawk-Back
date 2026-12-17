@@ -4,7 +4,8 @@ import { deferralLabel, deferralState } from '../domain/mel';
 import type { CachedSquawk, TailCache, Trail, TrailItem, TrailReady } from '../shared/types';
 import { cachedTailFor, getTailCache } from './cache';
 import { ATA_TITLES, DISCLAIMER, PROP_REPEAT } from './constants';
-import { enc, jira, JiraError } from './jira';
+import { route } from '@forge/api';
+import { isNeedsAuth, jiraAsUser, JiraError } from './jira';
 import { issueFields, toSquawk, type Squawk } from './squawks';
 import { getConfig, getSetup } from './store';
 
@@ -23,19 +24,20 @@ export async function getTrail(issueKey: string, projectKey?: string): Promise<T
       if (fromCache) return buildTrail(fromCache.self, fromCache.isChronic, cachedTail, config.windowDays, true);
     }
 
-    const issue = await jira(
-      'GET',
-      `/rest/api/3/issue/${enc(issueKey)}?fields=${issueFields(setup.fieldIds).join(',')},project&properties=${PROP_REPEAT}`,
-    );
+    // Read as the viewing user, so Jira applies their own permissions.
+    const fields = [...issueFields(setup.fieldIds), 'project'].join(',');
+    const issue = await jiraAsUser('GET', route`/rest/api/3/issue/${issueKey}?fields=${fields}&properties=${PROP_REPEAT}`);
     const typeId = String(issue.fields?.issuetype?.id);
     const isChronic = typeId === setup.chronicTypeId;
     if (String(issue.fields?.project?.id) !== setup.projectId || (!isChronic && typeId !== setup.squawkTypeId)) {
       return { mode: 'other' };
     }
     const self = toSquawk(issue, setup);
-    const { cache, fresh } = self.tail ? await getTailCache(setup, self.tail) : { cache: undefined, fresh: false };
+    const { cache, fresh } = self.tail ? await getTailCache(setup, self.tail, 'user') : { cache: undefined, fresh: false };
     return buildTrail(self, isChronic, cache, config.windowDays, !fresh);
   } catch (e) {
+    // Let Forge show its "Allow access" prompt when the user hasn't granted access yet.
+    if (isNeedsAuth(e)) throw e;
     console.error('getTrail failed', issueKey, String(e));
     const message =
       e instanceof JiraError && e.status === 404
