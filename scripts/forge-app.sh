@@ -3,7 +3,7 @@
 #
 #   scripts/forge-app.sh marketplace deploy                  -> build UI, deploy Marketplace copy to production
 #   scripts/forge-app.sh marketplace install -e production --site <site> --product jira
-#   scripts/forge-app.sh judges deploy                       -> original app that judges install
+#   scripts/forge-app.sh judges deploy                       -> original app that judges install (branch judges-live only)
 #
 # manifest.yml always keeps the judges' app id. For the Marketplace copy the id is swapped in for the
 # duration of the command and the original file is put back on exit, even on failure or Ctrl-C.
@@ -16,7 +16,15 @@ MARKETPLACE_APP_ID="$(tr -d '[:space:]' < scripts/marketplace-app-id)"
 [[ -n "$MARKETPLACE_APP_ID" && "$MARKETPLACE_APP_ID" != "$JUDGES_APP_ID" ]] || { echo "scripts/marketplace-app-id is missing or wrong." >&2; exit 1; }
 
 case "${1:-}" in
-  judges) ID="$JUDGES_APP_ID" ;;
+  judges)
+    # The judges' app runs branch judges-live only; main has changes judges must not get.
+    BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+    if [[ "$BRANCH" != judges-live ]]; then
+      echo "Refusing: the judges' app may only be deployed from branch judges-live (current branch: $BRANCH)." >&2
+      echo "Check out judges-live (e.g. the ../Squawk-Back-judges worktree) and deploy from there." >&2
+      exit 1
+    fi
+    ID="$JUDGES_APP_ID" ;;
   marketplace) ID="$MARKETPLACE_APP_ID" ;;
   *) echo "usage: $0 judges|marketplace <forge command> [options]" >&2; exit 2 ;;
 esac
