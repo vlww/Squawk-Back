@@ -9,6 +9,10 @@ import { chronicDefects, fleetHealth, openDeferrals, possibleRepeats, squawksFor
 import { getFleet } from './cache';
 import { ATA_TITLES, DISCLAIMER } from './constants';
 import { getSetup } from './store';
+import { canBrowseProject } from './authz';
+
+export const NO_ACCESS_MESSAGE =
+  "You don't have access to the Tech Log project, so Squawk Box can't share its data. Ask a Jira admin for Browse projects permission.";
 
 type Inputs = Record<string, unknown>;
 
@@ -39,6 +43,8 @@ function ataInput(v: unknown): string | undefined {
 async function fleetOrMessage() {
   const setup = await getSetup();
   if (!setup) return { error: 'Squawk Back is not set up on this site yet. A Jira admin can load the sample fleet from the Squawk Back admin page.' };
+  // The cache is read as the app, so first check the person asking can browse the Tech Log.
+  if (!(await canBrowseProject(setup.projectId))) return { error: NO_ACCESS_MESSAGE };
   const fleet = await getFleet(setup);
   if (!fleet.length) return { error: 'The Tech Log has no write-ups yet. A Jira admin can load the sample fleet from the Squawk Back admin page.' };
   return { fleet };

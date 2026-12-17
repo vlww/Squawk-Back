@@ -76,4 +76,4 @@ export interface TrailReady {
   cached: boolean;
 }
 
-export type Trail = { mode: 'not-ready' } | { mode: 'other' } | { mode: 'error'; message: string } | TrailReady;
+export type Trail = { mode: 'not-ready' } | { mode: 'other' } | { mode: 'no-access' } | { mode: 'error'; message: string } | TrailReady;

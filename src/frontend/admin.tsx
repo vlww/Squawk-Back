@@ -39,6 +39,9 @@ interface Status {
   counts?: { squawks: number; chronic: number };
   job?: JobState;
   config: DetectionConfig;
+  /** Set when the user is not a Jira admin; nothing else is returned then. */
+  noAccess?: boolean;
+  message?: string;
 }
 
 const panel = xcss({
@@ -116,6 +119,10 @@ function App() {
             <Spinner size="small" label="Loading" />
             <Text color="color.text.subtle">Loading…</Text>
           </Inline>
+        ) : status.noAccess ? (
+          <SectionMessage appearance="information" title="Jira admins only">
+            <Text>{status.message ?? 'Only a Jira admin can manage Squawk Back.'}</Text>
+          </SectionMessage>
         ) : (
           <>
             {status.checks && <ChecklistPanel checks={status.checks} />}

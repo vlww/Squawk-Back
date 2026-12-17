@@ -1,96 +1,31 @@
 import Resolver from '@forge/resolver';
-import { Queue, type AsyncEvent } from '@forge/events';
-import type { DetectionConfig } from './engine';
-import { PROJECT_NAME } from './backend/constants';
-import { jira, JiraError } from './backend/jira';
+import { type AsyncEvent } from '@forge/events';
+import { JiraError } from './backend/jira';
 import { loadSampleFleet, resetSampleFleet } from './backend/loader';
 import { checkNewSquawk, onSquawkChanged, rescanAll } from './backend/repeats';
 import { refreshAll } from './backend/cache';
 import { ensureSetup } from './backend/setup';
-import { getConfig, getJob, getSetup, saveConfig, saveJob, updateJob, type JobKind } from './backend/store';
-import { getTrail } from './backend/trail';
-import { getFleetView } from './backend/reliability';
-import { setupChecks } from './backend/checks';
-
-const jobs = new Queue({ key: 'squawk-back-jobs' });
-const STALE_JOB_MS = 16 * 60 * 1000;
+import { getSetup, updateJob, type JobKind } from './backend/store';
+import {
+  fleetViewResolver,
+  saveConfigResolver,
+  setupChecksResolver,
+  startJobResolver,
+  statusResolver,
+  trailResolver,
+} from './resolvers';
 
 const resolver = new Resolver();
 
-/* ---------- Issue panel ---------- */
-
-resolver.define('getTrail', async ({ context }) => {
-  const key = context.extension?.issue?.key;
-  if (!key) return { mode: 'other' };
-  return getTrail(key, context.extension?.project?.key);
-});
-
-/* ---------- Squawk Back home (Eagle Eye) ---------- */
-
-resolver.define('getFleetView', async () => getFleetView());
-
-/* ---------- Admin page ---------- */
-
-resolver.define('getStatus', async () => {
-  const [setup, job, config] = await Promise.all([getSetup(), getJob(), getConfig()]);
-  let counts: { squawks: number; chronic: number } | undefined;
-  if (setup) {
-    try {
-      const [squawks, chronic] = await Promise.all([
-        count(`project = ${setup.projectId} AND issuetype = ${setup.squawkTypeId}`),
-        count(`project = ${setup.projectId} AND issuetype = ${setup.chronicTypeId}`),
-      ]);
-      counts = { squawks, chronic };
-    } catch (e) {
-      console.warn('count failed', String(e));
-    }
-  }
-  const checks = await setupChecks(setup, counts?.squawks);
-  return {
-    checks,
-    project: setup ? { key: setup.projectKey, name: PROJECT_NAME } : undefined,
-    chronicIsParent: setup?.chronicIsParent,
-    counts,
-    job,
-    config,
-  };
-});
-
-/** Jobs and settings change data, so only the admin page may call them. */
-const fromAdmin = (context: any) => String(context?.moduleKey ?? '') === 'squawk-admin';
-
-resolver.define('startJob', async ({ payload, context }) => {
-  if (!fromAdmin(context)) return { ok: false, message: 'Only a Jira admin can run this, from the Squawk Back admin page.' };
-  const kind: JobKind = payload?.kind === 'rescan' ? 'rescan' : payload?.kind === 'reset' ? 'reset' : 'load';
-  const current = await getJob();
-  if (current && (current.status === 'queued' || current.status === 'running')) {
-    const age = Date.now() - Date.parse(current.startedAt);
-    if (age < STALE_JOB_MS) return { ok: false, message: 'A job is already running.' };
-  }
-  await saveJob({ kind, status: 'queued', step: 'Starting', progress: 2, startedAt: new Date().toISOString() });
-  await jobs.push({ body: { kind, accountId: context.accountId } });
-  return { ok: true };
-});
-
-resolver.define('saveConfig', async ({ payload, context }) => {
-  if (!fromAdmin(context)) return { ok: false, message: 'Only a Jira admin can change settings.' };
-  const c = payload as Partial<DetectionConfig>;
-  const threshold = Number(c.threshold);
-  const windowDays = Number(c.windowDays);
-  const minOccurrences = Number(c.minOccurrences);
-  if (!(threshold >= 0.1 && threshold <= 0.95)) return { ok: false, message: 'Similarity threshold must be between 0.10 and 0.95.' };
-  if (!(Number.isInteger(windowDays) && windowDays >= 1 && windowDays <= 365)) return { ok: false, message: 'Window must be 1–365 days.' };
-  if (!(Number.isInteger(minOccurrences) && minOccurrences >= 2 && minOccurrences <= 10)) return { ok: false, message: 'Occurrences must be 2–10.' };
-  await saveConfig({ threshold, windowDays, minOccurrences });
-  return { ok: true };
-});
+// Every resolver checks the invoking user's Jira permissions before any app-level read (see resolvers.ts).
+resolver.define('getTrail', async ({ context }) => trailResolver(context));
+resolver.define('getFleetView', async () => fleetViewResolver());
+resolver.define('getSetupChecks', async () => setupChecksResolver());
+resolver.define('getStatus', async ({ context }) => statusResolver(context));
+resolver.define('startJob', async ({ payload, context }) => startJobResolver(payload, context));
+resolver.define('saveConfig', async ({ payload, context }) => saveConfigResolver(payload, context));
 
 export const handler = resolver.getDefinitions();
-
-async function count(jql: string): Promise<number> {
-  const res = await jira<{ count: number }>('POST', '/rest/api/3/search/approximate-count', { jql });
-  return res.count;
-}
 
 /* ---------- Trigger: work item created ---------- */
 

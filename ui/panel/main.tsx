@@ -28,6 +28,7 @@ function App() {
   if (trail.mode === 'error') return <Empty text="Couldn't load. Refresh to try again." />;
   if (trail.mode === 'not-ready') return <Empty text="Not set up yet. An admin can set it up in Jira settings → Apps." />;
   if (trail.mode === 'other') return <Empty text="Squawk Trail works on Tech Log write-ups." />;
+  if (trail.mode === 'no-access') return <Empty text="You don't have access to the Tech Log. Ask a Jira admin for Browse projects permission." />;
   return <TrailView t={trail} />;
 }
 

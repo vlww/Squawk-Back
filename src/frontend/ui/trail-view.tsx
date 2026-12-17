@@ -301,6 +301,9 @@ export function TrailBody({ trail }: { trail: Trail }) {
   if (trail.mode === 'other') {
     return <Text color="color.text.subtle">Squawk Trail appears on write-ups in the Tech Log project.</Text>;
   }
+  if (trail.mode === 'no-access') {
+    return <Text color="color.text.subtle">You don't have access to the Tech Log project. Ask a Jira admin for Browse projects permission.</Text>;
+  }
   return <TrailFull trail={trail} />;
 }
 

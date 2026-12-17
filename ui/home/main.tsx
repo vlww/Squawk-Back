@@ -45,7 +45,7 @@ function App() {
   }, []);
 
   const ready = data?.mode === 'ready' ? data : null;
-  const projectKey = data && data.mode !== 'not-ready' ? data.projectKey : undefined;
+  const projectKey = data && (data.mode === 'ready' || data.mode === 'empty') ? data.projectKey : undefined;
   const openAdmin = adminHref ? { label: 'Open admin', onClick: () => go(adminHref) } : undefined;
 
   const startTour = () => {
@@ -68,6 +68,8 @@ function App() {
         <Empty text="Couldn't load the fleet. Refresh to try again." />
       ) : !data ? (
         <Skeleton />
+      ) : data.mode === 'no-access' ? (
+        <Empty text="You don't have access to the Tech Log. Ask a Jira admin for Browse projects permission." />
       ) : ready ? (
         <>
           <Tiles view={ready} />
@@ -400,9 +402,13 @@ const WHERE: Array<[string, string]> = [
 
 function Setup({ adminHref }: { adminHref: string | null }) {
   const [checks, setChecks] = useState<Check[] | null>(null);
+  const [noAccess, setNoAccess] = useState(false);
   useEffect(() => {
-    call<{ checks?: Check[] }>('getStatus')
-      .then((s) => setChecks(s.checks ?? []))
+    call<{ checks?: Check[]; noAccess?: boolean }>('getSetupChecks')
+      .then((s) => {
+        setNoAccess(!!s.noAccess);
+        setChecks(s.checks ?? []);
+      })
       .catch(() => setChecks([]));
   }, []);
   const done = checks?.filter((c) => c.state === 'ok').length ?? 0;
@@ -412,9 +418,11 @@ function Setup({ adminHref }: { adminHref: string | null }) {
         <div className="card">
           <div className="card-head">
             <h2 className="label">Status</h2>
-            {checks && <span className="mono muted">{`${done}/${checks.length}`}</span>}
+            {checks && !noAccess && <span className="mono muted">{`${done}/${checks.length}`}</span>}
           </div>
-          {!checks ? (
+          {noAccess ? (
+            <p className="muted">A Jira admin can see setup status and set Squawk Back up.</p>
+          ) : !checks ? (
             <div className="shimmer" style={{ height: 180 }} />
           ) : (
             <ul className="checks">

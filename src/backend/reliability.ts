@@ -62,6 +62,7 @@ export interface FleetRow {
 
 export type FleetView =
   | { mode: 'not-ready' }
+  | { mode: 'no-access' }
   | { mode: 'empty'; projectKey: string }
   | {
       mode: 'ready';
