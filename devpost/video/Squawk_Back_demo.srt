@@ -1,0 +1,595 @@
+1
+00:00:00,510 --> 00:00:02,700
+These three write-ups describe the same
+
+2
+00:00:02,700 --> 00:00:04,520
+defect on an airplane.
+
+3
+00:00:04,670 --> 00:00:06,660
+Any skilled aircraft mechanic can tell
+
+4
+00:00:06,660 --> 00:00:09,020
+that these all refer to the same problem.
+
+5
+00:00:09,170 --> 00:00:11,170
+But the system storing them can't.
+
+6
+00:00:11,680 --> 00:00:13,650
+This can cause a part to get replaced,
+
+7
+00:00:13,650 --> 00:00:15,530
+and replaced again, so the airplane ends
+
+8
+00:00:15,530 --> 00:00:17,050
+up flying with a fault that nobody has
+
+9
+00:00:17,050 --> 00:00:18,190
+actually found.
+
+10
+00:00:18,340 --> 00:00:20,250
+In an industry that spends over a hundred
+
+11
+00:00:20,250 --> 00:00:22,130
+billion dollars a year on maintenance,
+
+12
+00:00:22,130 --> 00:00:24,640
+that blind spot is very expensive.
+
+13
+00:00:24,790 --> 00:00:26,310
+So I built an app that reads every
+
+14
+00:00:26,310 --> 00:00:28,390
+write-up the way a veteran mechanic would,
+
+15
+00:00:28,390 --> 00:00:30,030
+and catches a repeat the moment it's
+
+16
+00:00:30,030 --> 00:00:30,820
+typed.
+
+17
+00:00:31,280 --> 00:00:33,600
+This is Squawk Back.
+
+18
+00:00:36,733 --> 00:00:39,273
+In aviation, a write-up about a defect or
+
+19
+00:00:39,273 --> 00:00:41,173
+issue is called a squawk.
+
+20
+00:00:41,323 --> 00:00:43,213
+Squawk Back is an app built right into
+
+21
+00:00:43,213 --> 00:00:44,003
+Jira.
+
+22
+00:00:44,153 --> 00:00:46,193
+Every squawk is a work item in a project
+
+23
+00:00:46,193 --> 00:00:48,063
+called the Tech Log, which records the
+
+24
+00:00:48,063 --> 00:00:50,673
+airplane, the system, the airport,
+
+25
+00:00:50,673 --> 00:00:52,563
+and whether the repair has been put off.
+
+26
+00:00:52,713 --> 00:00:54,893
+The home page shows the fleet at a glance,
+
+27
+00:00:54,893 --> 00:00:57,063
+including repeats, recurring problems,
+
+28
+00:00:57,063 --> 00:00:58,553
+and overdue repairs.
+
+29
+00:00:58,703 --> 00:01:00,533
+This grid is called the Eagle Eye.
+
+30
+00:01:00,683 --> 00:01:02,433
+Each row represents an airplane,
+
+31
+00:01:02,433 --> 00:01:04,143
+and each column a system,
+
+32
+00:01:04,143 --> 00:01:06,173
+like hydraulics or air conditioning.
+
+33
+00:01:06,323 --> 00:01:08,263
+Red means the same fault keeps coming
+
+34
+00:01:08,263 --> 00:01:09,193
+back.
+
+35
+00:01:09,567 --> 00:01:10,977
+If you click a red square,
+
+36
+00:01:10,977 --> 00:01:12,317
+you get the whole story.
+
+37
+00:01:12,467 --> 00:01:14,587
+Every write-up in each person's own words,
+
+38
+00:01:14,587 --> 00:01:16,247
+and every fix that was tried.
+
+39
+00:01:16,397 --> 00:01:18,527
+Here, the same part was replaced twice and
+
+40
+00:01:18,527 --> 00:01:20,627
+the problem came back both times.
+
+41
+00:01:20,777 --> 00:01:22,497
+So instead of a third replacement,
+
+42
+00:01:22,497 --> 00:01:24,187
+Squawk Back suggests looking further
+
+43
+00:01:24,187 --> 00:01:25,007
+upstream.
+
+44
+00:01:25,517 --> 00:01:27,197
+You don't even have to go looking.
+
+45
+00:01:27,347 --> 00:01:28,747
+If you open any write-up,
+
+46
+00:01:28,747 --> 00:01:30,047
+this panel is right there,
+
+47
+00:01:30,047 --> 00:01:31,877
+so the team fixing the airplane sees the
+
+48
+00:01:31,877 --> 00:01:33,527
+history before they start.
+
+49
+00:01:33,677 --> 00:01:35,547
+Some broken items are allowed to wait,
+
+50
+00:01:35,547 --> 00:01:37,147
+as long as the airplane is still safe to
+
+51
+00:01:37,147 --> 00:01:37,907
+fly.
+
+52
+00:01:38,057 --> 00:01:39,737
+The rules give the airline a set number of
+
+53
+00:01:39,737 --> 00:01:40,957
+days to fix them.
+
+54
+00:01:41,107 --> 00:01:42,487
+This is called a deferral,
+
+55
+00:01:42,487 --> 00:01:44,547
+and Squawk Back counts every one down,
+
+56
+00:01:44,547 --> 00:01:46,707
+prioritizing those that are overdue.
+
+57
+00:01:47,217 --> 00:01:48,877
+So how does it know two write-ups are
+
+58
+00:01:48,877 --> 00:01:50,507
+referencing the same problem?
+
+59
+00:01:50,657 --> 00:01:52,267
+Every time a squawk is created,
+
+60
+00:01:52,267 --> 00:01:54,497
+a Forge event trigger runs Squawk Back.
+
+61
+00:01:54,647 --> 00:01:56,487
+It narrows the search to the same airplane
+
+62
+00:01:56,487 --> 00:01:58,527
+and system, over a look-back window the
+
+63
+00:01:58,527 --> 00:01:59,777
+airline chooses.
+
+64
+00:01:59,927 --> 00:02:01,947
+Then, it splits the text into words and
+
+65
+00:02:01,947 --> 00:02:03,657
+expands the shorthand with a built-in
+
+66
+00:02:03,657 --> 00:02:05,207
+aviation dictionary.
+
+67
+00:02:05,357 --> 00:02:08,547
+For example, L becomes left and HYD
+
+68
+00:02:08,547 --> 00:02:09,887
+becomes hydraulic.
+
+69
+00:02:10,397 --> 00:02:12,907
+Then it scores the pair with TF-IDF and
+
+70
+00:02:12,907 --> 00:02:14,337
+cosine similarity.
+
+71
+00:02:14,487 --> 00:02:17,297
+TF-IDF weighs each word by how rare it is,
+
+72
+00:02:17,297 --> 00:02:19,527
+so hydraulic counts for a lot while on
+
+73
+00:02:19,527 --> 00:02:20,717
+barely counts.
+
+74
+00:02:20,867 --> 00:02:22,967
+Cosine similarity turns that into a range
+
+75
+00:02:22,967 --> 00:02:24,337
+from zero to one.
+
+76
+00:02:24,487 --> 00:02:26,067
+Above the threshold, the write-ups are
+
+77
+00:02:26,067 --> 00:02:27,787
+linked and grouped under one Chronic
+
+78
+00:02:27,787 --> 00:02:28,717
+Defect.
+
+79
+00:02:29,227 --> 00:02:31,097
+I chose not to use an AI model for the
+
+80
+00:02:31,097 --> 00:02:31,887
+matching.
+
+81
+00:02:32,037 --> 00:02:34,057
+In aviation, you have to explain why
+
+82
+00:02:34,057 --> 00:02:36,047
+something got flagged, and every match
+
+83
+00:02:36,047 --> 00:02:37,927
+here has a score you can check.
+
+84
+00:02:38,077 --> 00:02:39,957
+Administrators can tune the threshold and
+
+85
+00:02:39,957 --> 00:02:42,037
+the window, and every part is covered by
+
+86
+00:02:42,037 --> 00:02:43,407
+automated tests.
+
+87
+00:02:43,557 --> 00:02:45,797
+It all runs on Forge, so the data never
+
+88
+00:02:45,797 --> 00:02:47,497
+leaves the customer's Jira.
+
+89
+00:02:47,647 --> 00:02:49,767
+I also built a Rovo agent called Squawk
+
+90
+00:02:49,767 --> 00:02:50,637
+Box.
+
+91
+00:02:50,787 --> 00:02:53,047
+In business, a squawk box is old slang for
+
+92
+00:02:53,047 --> 00:02:55,277
+an intercom, or a box you talk into that
+
+93
+00:02:55,277 --> 00:02:56,327
+talks back.
+
+94
+00:02:56,477 --> 00:02:58,487
+That's exactly what this agent is.
+
+95
+00:02:58,637 --> 00:03:01,047
+It has four tools on Squawk Back's data,
+
+96
+00:03:01,047 --> 00:03:02,867
+so you can ask about any airplane and get
+
+97
+00:03:02,867 --> 00:03:04,917
+an answer from the real records in plain
+
+98
+00:03:04,917 --> 00:03:05,787
+English.
+
+99
+00:03:05,937 --> 00:03:07,517
+And you can try it yourself.
+
+100
+00:03:07,667 --> 00:03:09,697
+On the admin page, a Load sample fleet
+
+101
+00:03:09,697 --> 00:03:11,897
+button builds a demo fleet on an empty
+
+102
+00:03:11,897 --> 00:03:14,727
+Jira site, with ten fictional airplanes,
+
+103
+00:03:14,727 --> 00:03:16,367
+a hundred fifty-four write-ups,
+
+104
+00:03:16,367 --> 00:03:18,057
+and eight repeat problems hidden in
+
+105
+00:03:18,057 --> 00:03:19,097
+different wording.
+
+106
+00:03:19,247 --> 00:03:21,277
+Squawk Back finds all eight.
+
+107
+00:03:21,787 --> 00:03:24,207
+So what would Squawk Back actually save?
+
+108
+00:03:24,357 --> 00:03:26,507
+Every repeat defect is money spent fixing
+
+109
+00:03:26,507 --> 00:03:28,707
+something that was never really fixed.
+
+110
+00:03:28,857 --> 00:03:30,707
+Airlines spent over one hundred thirty-six
+
+111
+00:03:30,707 --> 00:03:33,277
+billion dollars on maintenance last year.
+
+112
+00:03:33,427 --> 00:03:35,297
+Boeing estimates an hour or two of an
+
+113
+00:03:35,297 --> 00:03:37,397
+airplane stuck on the ground costs ten to
+
+114
+00:03:37,397 --> 00:03:39,017
+twenty thousand dollars,
+
+115
+00:03:39,017 --> 00:03:40,507
+and up to a hundred fifty thousand an
+
+116
+00:03:40,507 --> 00:03:41,207
+hour.
+
+117
+00:03:40,697 --> 00:03:43,267
+Some airlines have estimated that forty to
+
+118
+00:03:43,267 --> 00:03:45,357
+sixty percent of the parts they pull turn
+
+119
+00:03:45,357 --> 00:03:46,997
+out to have nothing wrong with them.
+
+120
+00:03:47,507 --> 00:03:49,197
+It's a safety issue too.
+
+121
+00:03:49,347 --> 00:03:51,017
+European regulators have pointed to
+
+122
+00:03:51,017 --> 00:03:53,367
+unsolved repeat faults as a contributing
+
+123
+00:03:53,367 --> 00:03:54,907
+factor in accidents.
+
+124
+00:03:55,057 --> 00:03:56,847
+Airlines must watch for repeats,
+
+125
+00:03:56,847 --> 00:03:58,607
+but often that still means someone reading
+
+126
+00:03:58,607 --> 00:04:00,467
+hundreds of write-ups by hand.
+
+127
+00:04:00,617 --> 00:04:02,707
+So Squawk Back has the potential to reduce
+
+128
+00:04:02,707 --> 00:04:04,557
+the risk of aircraft accidents and
+
+129
+00:04:04,557 --> 00:04:06,387
+ultimately save lives.
+
+130
+00:04:06,897 --> 00:04:08,547
+So what makes Squawk Back different from
+
+131
+00:04:08,547 --> 00:04:09,897
+what already exists?
+
+132
+00:04:10,047 --> 00:04:11,987
+Most maintenance tools read sensor data,
+
+133
+00:04:11,987 --> 00:04:13,847
+but Squawk Back reads what people actually
+
+134
+00:04:13,847 --> 00:04:15,527
+write, the messy shorthand written by
+
+135
+00:04:15,527 --> 00:04:17,277
+mechanics and maintenance teams,
+
+136
+00:04:17,277 --> 00:04:19,067
+which can often become inconsistent.
+
+137
+00:04:19,217 --> 00:04:20,897
+And because it's a Jira app,
+
+138
+00:04:20,897 --> 00:04:22,567
+a small maintenance team can install it
+
+139
+00:04:22,567 --> 00:04:24,747
+with no server and no data to move.
+
+140
+00:04:25,257 --> 00:04:26,747
+Now I know you can only submit to one
+
+141
+00:04:26,747 --> 00:04:28,507
+bonus prize, but I wanted this to be
+
+142
+00:04:28,507 --> 00:04:30,097
+something a real maintenance team could
+
+143
+00:04:30,097 --> 00:04:31,437
+actually install.
+
+144
+00:04:31,447 --> 00:04:32,997
+So on top of the Rovo agent,
+
+145
+00:04:32,997 --> 00:04:34,637
+I went above and beyond and submitted
+
+146
+00:04:34,637 --> 00:04:37,257
+Squawk Back to the Atlassian Marketplace.
+
+147
+00:04:37,767 --> 00:04:40,427
+Tonight, somewhere, a mechanic is about to
+
+148
+00:04:40,427 --> 00:04:42,907
+replace the same part for the third time.
+
+149
+00:04:43,057 --> 00:04:45,867
+Squawk Back makes sure they know first.
