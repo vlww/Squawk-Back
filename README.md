@@ -154,9 +154,3 @@ forge deploy && forge install
 | `test/` | Unit tests |
 
 The same code ships as two Forge apps: the shared-link copy (app ID in `manifest.yml`) and the Marketplace listing (app ID in `scripts/marketplace-app-id`). `scripts/forge-app.sh marketplace deploy` deploys the Marketplace copy.
-
----
-
-## Disclaimer
-
-Squawk Back is **decision support** for spotting repeat defects. It is **not a certified maintenance record system**. Always follow your approved maintenance program. All sample data is fictional.
