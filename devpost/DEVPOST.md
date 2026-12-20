@@ -1,5 +1,7 @@
 ---
 
+### 🛫 [Install](https://squawkback.github.io) · 🏪 [Marketplace](https://marketplace.atlassian.com/apps/4015715860) · 💻 [Code](https://github.com/vlww/Squawk-Back)
+
 ![Squawk Back](https://raw.githubusercontent.com/vlww/Squawk-Back/main/devpost/banners/hero.gif)
 
 > **Squawk Back** is a Forge app for Jira that recognizes when the same aircraft defect has been written up in different words. 
