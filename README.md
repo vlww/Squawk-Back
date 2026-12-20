@@ -11,7 +11,7 @@
 
 ---
 
-## ✈️ What it is
+## What it is
 
 In aviation, a **squawk** is a defect write-up logged by a pilot or mechanic. When a fault keeps coming back on the same aircraft, each person describes it differently: `HYD PRESS LO L SYS`, then "left hydraulic pressure low light", then "L hyd caution illuminated". To a keyword search those are three unrelated problems, so the same part gets swapped again and the real cause stays hidden.
 
@@ -19,7 +19,7 @@ Squawk Back reads every new write-up in Jira, expands aviation shorthand, and li
 
 ![Eagle Eye](devpost/gallery/03-eagle-eye.png)
 
-## 🧰 Features
+## Features
 
 | | Feature | What you get |
 |:---:|---|---|
@@ -45,7 +45,7 @@ Squawk Back reads every new write-up in Jira, expands aviation shorthand, and li
 
 ---
 
-## 🚀 Quick start
+## Quick start
 
 **You need:** a Jira Cloud site where you're an admin (a [free developer site](https://go.atlassian.com/cloud-dev) works). For Squawk Box, Rovo must be turned on for the site. No other setup, accounts or integrations are needed.
 
@@ -77,7 +77,7 @@ It takes about 2 minutes. The setup checklist shows **5 of 5 ready** when it's d
 
 ---
 
-## 🧠 How matching works
+## How matching works
 
 The matching engine is plain TypeScript with no AI model behind it, so every match can be explained and checked by hand.
 
@@ -93,7 +93,7 @@ The threshold and the time window can be changed on the admin page.
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 ```
 Jira work item created / updated / deleted
@@ -127,7 +127,7 @@ Scopes: `read:jira-work`, `write:jira-work`, `manage:jira-configuration`, `manag
 
 ---
 
-## 🛠️ Develop
+## Develop
 
 Requires Node 22 (`nvm use 22`) and the [Forge CLI](https://developer.atlassian.com/platform/forge/getting-started/).
 
@@ -157,6 +157,6 @@ The same code ships as two Forge apps: the shared-link copy (app ID in `manifest
 
 ---
 
-## ⚠️ Disclaimer
+## Disclaimer
 
 Squawk Back is **decision support** for spotting repeat defects. It is **not a certified maintenance record system**. Always follow your approved maintenance program. All sample data is fictional.
