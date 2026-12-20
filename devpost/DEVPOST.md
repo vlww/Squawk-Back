@@ -1,6 +1,8 @@
 ---
 
-### 🛫 [Install](https://squawkback.github.io) · 🏪 [Marketplace](https://marketplace.atlassian.com/apps/4015715860) · 💻 [Code](https://github.com/vlww/Squawk-Back)
+| 🛫 Install | 🛒 Marketplace | 💻 Code |
+|:---:|:---:|:---:|
+| [developer.atlassian.com](https://squawkback.github.io) | [marketplace.atlassian.com](https://marketplace.atlassian.com/apps/4015715860) | [GitHub Repo](https://github.com/vlww/Squawk-Back) |
 
 ![Squawk Back](https://raw.githubusercontent.com/vlww/Squawk-Back/main/devpost/banners/hero.gif)
 
