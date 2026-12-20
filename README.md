@@ -1,93 +1,162 @@
-<img src="assets/brand/app-icon-144.png" width="96" alt="Squawk Back eagle logo">
+![Squawk Back](devpost/banners/hero.gif)
 
-# Squawk Back
+<p align="center">
+  <b>Catch the same aircraft defect coming back, even when it's written in different words.</b><br>
+  A Forge app for Jira Cloud, with a Rovo agent. Runs entirely on Atlassian.
+</p>
 
-**A "squawk" is an aircraft defect write-up by a pilot or mechanic. Squawk Back catches the same squawk coming back on the same aircraft, even when it's written in different words.**
+| 🛫 Install | 🛒 Marketplace | 🎬 Demo |
+|:---:|:---:|:---:|
+| [developer.atlassian.com](https://squawkback.github.io) | [marketplace.atlassian.com](https://marketplace.atlassian.com/apps/4015715860) | [Watch on YouTube](https://www.youtube.com/watch?v=V4wMdKmCKuo) |
 
-It's a Forge app for Jira Cloud. It runs entirely on Atlassian: no external services, no AI models inside the app, and Forge storage only.
+---
 
-![Squawk Back home with the Eagle Eye heat map](marketplace/screenshot-1-fleet.png)
+## ✈️ What it is
 
-## Why
+In aviation, a **squawk** is a defect write-up logged by a pilot or mechanic. When a fault keeps coming back on the same aircraft, each person describes it differently: `HYD PRESS LO L SYS`, then "left hydraulic pressure low light", then "L hyd caution illuminated". To a keyword search those are three unrelated problems, so the same part gets swapped again and the real cause stays hidden.
 
-Airlines have to catch repeat and chronic defects, where one fault keeps returning on one tail. One crew writes `HYD PRESS LO L SYS`, the next writes "left hydraulic pressure low light", and a third writes "L hyd caution illuminated". Each write-up gets closed on its own, the same part is swapped again, and the root cause is never fixed.
+Squawk Back reads every new write-up in Jira, expands aviation shorthand, and links repeats of the same fault on the same aircraft into one **Chronic Defect**. It shows which fixes have already failed, suggests what to try next, and answers fleet questions through **Squawk Box**, its Rovo agent.
 
-## Features
+![Eagle Eye](devpost/gallery/03-eagle-eye.png)
 
-| | |
-|---|---|
-| **Repeat detection** | When a write-up is created, Squawk Back compares it with the same tail's write-ups in the same ATA chapter over the last 30 days. Matches are linked as *Repeat Defect* and grouped under a **Chronic Defect** work item. |
-| **Squawk Trail panel** | On every write-up: a crimson chronic pill, a 30-day recurrence strip (gaps between repeats, wrench marks for fixes), the trail of repeats with match scores, fixes tried and open deferrals with countdown rings. Follows Jira light and dark mode. Served from a per-aircraft cache, with a live fallback. |
-| **Fix effectiveness** | Flags the same part replaced again and again, repeated resets or no-fault-found, and parts swapping. Suggests what to **consider next** and when to escalate to engineering. |
-| **Sidebar status** | Repeat badge, deferral countdown and "5 write-ups · 4 fixes failed", one click from the full trail. |
-| **MEL deferrals** | Due dates for categories B, C and D are derived automatically (3, 10 and 120 days); A is as entered. Overdue shows in crimson everywhere. |
-| **Squawk Back home** | As a tab in the Tech Log space, and under Apps → Squawk Back. A first-run tour, a **Tech Log →** link to every squawk, stat tiles, plus tabs for **Eagle Eye** (a heat map of tails × ATA chapters), **Chronic Defects**, **Deferrals** and **Setup**. Every element opens the matching work items. Due dates use the viewer's local time zone. |
-| **Squawk Box (Rovo agent)** | `findRepeatDefects`, `getFixHistory`, `deferralsDueSoon` and `fleetHealthSummary`, with conversation starters. **Ask Squawk Box** buttons on the home page, panel and sidebar open Rovo Chat straight on the agent with a question about that aircraft. |
-| **One-click sample fleet** | 154 fictional write-ups across 10 aircraft (N401SB–N410SB), with 8 planted repeat patterns in varied wording. Idempotent, and resettable. |
+## 🧰 Features
 
-![Squawk Trail](marketplace/screenshot-2-trail.png)
-![Chronic defects](marketplace/screenshot-6-chronic.png)
-![Fix effectiveness](marketplace/screenshot-3-fixes.png)
-![Squawk Box in Rovo](marketplace/screenshot-4-rovo.png)
-![Setup](marketplace/screenshot-5-setup.png)
+| | Feature | What you get |
+|:---:|---|---|
+| 🔍 | **Repeat detection** | Every new write-up is compared with the same tail's write-ups in the same ATA chapter from the last 30 days. Matches are linked and grouped under a Chronic Defect, usually within seconds. |
+| 🧾 | **Squawk Trail panel** | On every write-up: a 30-day recurrence strip, the full trail of repeats with match scores, fixes tried and open deferrals. |
+| 🔧 | **Fix effectiveness** | Spots the same part replaced again and again, repeated resets and no-fault-found, then suggests what to **consider next** or when to escalate to engineering. |
+| 🦅 | **Squawk Back home** | **Eagle Eye**, a heat map of every aircraft × ATA chapter, plus Chronic Defects, Deferrals and Setup tabs. |
+| ⏳ | **MEL deferrals** | Category B, C and D due dates are worked out automatically (3, 10 and 120 days), with countdown rings that turn crimson when overdue. |
+| 🏷️ | **Sidebar status** | Repeat badge, deferral countdown and failed-fix count at a glance. |
+| 💬 | **Squawk Box (Rovo)** | Four actions: `findRepeatDefects`, `getFixHistory`, `deferralsDueSoon` and `fleetHealthSummary`. **Ask Squawk Box** buttons open it with the right question. |
+| 🧪 | **One-click sample fleet** | 154 fictional write-ups across 10 aircraft (N401SB–N410SB), with 8 hidden repeat patterns. Safe to run twice, and resettable. |
 
-## For judges: install and test in under 3 minutes
+<table>
+  <tr>
+    <td><img src="devpost/gallery/04-squawk-trail.png" alt="Squawk Trail panel"></td>
+    <td><img src="devpost/gallery/07-squawk-box.png" alt="Squawk Box in Rovo"></td>
+  </tr>
+  <tr>
+    <td><img src="devpost/gallery/05-fix-effectiveness.png" alt="Fix effectiveness"></td>
+    <td><img src="devpost/gallery/06-chronic-defects.png" alt="Chronic defects"></td>
+  </tr>
+</table>
 
-1. **Install** Squawk Back on your Jira Cloud site with [this installation link](https://squawkback.github.io). Accept the scopes.
-2. Open **⚙ Settings → Apps**, then **Squawk Back** under *Apps* in the left menu. Click **Load sample data** and wait about 2 minutes (Jira takes a minute to publish the app's custom fields on a fresh site; the page shows progress).
-3. Click **Open Squawk Back**. It opens inside the **Tech Log** space, where Squawk Back has its own tab.
-4. A three-step **tour** runs on your first visit. Reopen it any time with **?** in the header.
-5. In **Eagle Eye**, crimson cells are chronic defects. Click the **N403SB / 29** cell to open the hydraulic Chronic Defect.
-6. Open one of its write-ups, such as *L SYS HYD PRESS LO LT ON DURING TAXI*. The **Squawk Trail** panel shows five differently worded reports linked as one fault, with the pressure switch replaced twice without fixing it. **Squawk Back home →** at the bottom (or in the sidebar section) takes you back.
-7. Click **Ask Squawk Box**. Rovo Chat opens on the Squawk Box agent with a question about that aircraft. (Or open **Ask Rovo**, click the agent name at the top of the chat and choose **Squawk Box**.)
+---
 
-Optional, live detection: **Create** a *Squawk* in the Tech Log with Tail Number `N407SB`, ATA Chapter `21` and summary `R pack tripped off in climb again`. Within a few seconds it's linked to the existing *Right pack tripping off in climb* chronic defect.
+## 🚀 Quick start
 
-*Reset sample data* on the admin page puts the demo back in its original state at any time.
+**You need:** a Jira Cloud site where you're an admin (a [free developer site](https://go.atlassian.com/cloud-dev) works). For Squawk Box, Rovo must be turned on for the site. No other setup, accounts or integrations are needed.
 
-## Architecture
+### 1. Install
+
+Open **[squawkback.github.io](https://squawkback.github.io)**. It forwards to Atlassian's install page. Click **Get app**, choose your Jira site, and accept the permissions.
+
+### 2. Load the sample fleet
+
+In Jira, go to **⚙ Settings → Apps**, then **Squawk Back** in the left menu, and click **Load sample data**.
+
+It takes about 2 minutes. The setup checklist shows **5 of 5 ready** when it's done. This creates:
+- a **Tech Log** project with Squawk Back's custom fields and two work types (**Squawk** and **Chronic Defect**)
+- 154 fictional write-ups, which the matching engine then scans to find the repeats
+
+**Reset sample data** on the same page puts the demo back in its original state at any time.
+
+### 3. Try it
+
+| Step | Do this | You'll see |
+|:---:|---|---|
+| 1 | Click **Open Squawk Back** | A 3-step tour on your first visit. Reopen it any time with **?** |
+| 2 | In **Eagle Eye**, click the crimson **N403SB / 29** cell | The hydraulic Chronic Defect and its five write-ups |
+| 3 | Open any of those write-ups | The **Squawk Trail**: five wordings of one fault, and a pressure switch replaced twice for nothing |
+| 4 | **Create** a squawk in the Tech Log: tail `N407SB`, ATA `21`, summary `R pack tripped off in climb again` | Refresh after about 10 seconds: it has joined the existing pack Chronic Defect |
+| 5 | Click **Ask Squawk Box** and try a conversation starter | Answers built from your Tech Log, citing real work item keys |
+
+> 💡 Try step 4 with your own wording of a fault. Nothing is scripted: the engine decides.
+
+---
+
+## 🧠 How matching works
+
+The matching engine is plain TypeScript with no AI model behind it, so every match can be explained and checked by hand.
+
+1. **Tokenize** the write-up and split joined tokens like `HYD/PRESS`.
+2. **Expand** shorthand with an aviation dictionary of 124 abbreviations and 105 synonyms (`HYD` → hydraulic, `LO` → low, `caution` → alert).
+3. **Scope** the comparison to the same tail, the same ATA chapter and the last 30 days.
+4. **Score** with TF-IDF vectors and cosine similarity. Generic words like *left* or *taxi* count half, so the words that name the fault carry the match.
+5. **Link** anything scoring 0.45 or more into a Chronic Defect. Groups are merged with union-find, so a fault that drifts in wording over time stays one defect.
+
+The threshold and the time window can be changed on the admin page.
+
+![The math behind a match](devpost/gallery/10-math.png)
+
+---
+
+## 🏗️ Architecture
 
 ```
-Jira event (work item created/updated/deleted)
+Jira work item created / updated / deleted
         │  Forge trigger
         ▼
- normalize fields ─► candidates: same tail + ATA, last 30 days
+ normalize fields ─► candidates: same tail + ATA chapter, last 30 days
         │
         ▼
- similarity engine (src/engine): tokenize → expand abbreviations → fold synonyms
-                                → TF-IDF (component words weighted over generic) → cosine
+ matching engine: tokenize → expand → TF-IDF → cosine
         │  score ≥ threshold
         ▼
- link "Repeat Defect" + create/update "Chronic Defect" ─► refresh per-tail cache (Forge KVS)
-                                                              │
-   Squawk Trail panel · sidebar · Squawk Back home ◄─────────┤
-   Squawk Box Rovo actions ◄──────────────────────────────────┘
+ issue links + Chronic Defect ─► per-aircraft cache in Forge storage
+                                        │
+   Home page · Squawk Trail · sidebar ◄─┤
+   Squawk Box (Rovo actions)        ◄───┘
 ```
 
-- `src/engine/`: pure similarity engine, aviation vocabulary and chronic grouping (union-find).
-- `src/domain/`: MEL rules, fix-effectiveness analysis and fleet views. Pure and unit-tested.
-- `src/backend/`: Jira REST calls as the app, setup (project, fields, work types, icons), the loader, the cache and the Rovo actions.
-- `ui/`: Custom UI (React + our own CSS, bundled with esbuild, no CDNs) for the home page and the Squawk Trail panel. `ui/shared/` holds the design tokens, shared components (tail plate, recurrence strip, deferral ring) and the Ask Squawk Box button. `ui/fonts/` bundles Barlow Condensed, Inter and JetBrains Mono as woff2, under the SIL Open Font License (license files included).
-- `src/frontend/`: UI Kit sidebar and admin page.
-- `assets/brand/`: the Squawk Back eagle logo (`squawk_eagle_shards.svg` for the app icon and agent, `squawk_eagle_transparent.svg` for the UI) and the work type icons (eagle on purple for Squawk, on crimson for Chronic Defect).
-- `scripts/contrast.mjs`: WCAG 2.1 AA contrast check over the UI's CSS variables, for the home page and the panel in Jira light and dark mode (`npm run contrast`).
-- Long jobs (load, reset, re-scan) run on a Forge queue consumer with a 15-minute timeout. The admin page polls their progress.
+| Piece | Forge module | Built with |
+|---|---|---|
+| Squawk Back home | `jira:globalPage` + `jira:projectPage` | Custom UI (React), bundled fonts |
+| Squawk Trail | `jira:issuePanel` | Custom UI (React) |
+| Sidebar status | `jira:issueContext` | UI Kit |
+| Setup & sample fleet | `jira:adminPage` | UI Kit |
+| Detection | Triggers on work item created, updated, deleted | TypeScript engine |
+| Long jobs | Forge queue consumer | Load, reset and full re-scans |
+| Squawk Box | `rovo:agent` + 4 × `rovo:action` | Rovo |
 
-Data stays in your site: Jira work items, plus Forge storage for settings and a per-aircraft cache. Scopes: `read:jira-work`, `write:jira-work`, `manage:jira-configuration`, `manage:jira-project`, `storage:app`.
+**Privacy and security.** Everything stays in your Jira site: work items, plus Forge storage for settings and the per-aircraft cache. No calls outside Atlassian, no LLM calls, and no personal data stored. In the Marketplace version, every screen and Rovo action checks the user's Jira permissions before showing data, reads Jira as the user, and admin actions require *Administer Jira*.
 
-## Develop
+Scopes: `read:jira-work`, `write:jira-work`, `manage:jira-configuration`, `manage:jira-project`, `storage:app`.
+
+---
+
+## 🛠️ Develop
+
+Requires Node 22 (`nvm use 22`) and the [Forge CLI](https://developer.atlassian.com/platform/forge/getting-started/).
 
 ```bash
-nvm use 22
 npm install
-npm test          # vitest: engine + domain
-npm run typecheck
-npm run build:ui  # Custom UI bundles → static/
-forge deploy && forge install   # after `forge login`
+npm test            # unit tests (vitest)
+npm run typecheck   # backend + UI
+npm run contrast    # WCAG AA contrast check for the UI colors
+npm run build:ui    # Custom UI bundles → static/
+forge login         # once, with your own Atlassian API token
+forge deploy && forge install
 ```
 
-The same code ships as two Forge apps: the one judges install by link (the id in `manifest.yml`) and the Marketplace listing (id in `scripts/marketplace-app-id`). `scripts/forge-app.sh marketplace deploy` deploys the Marketplace copy to production. It also works with `install`, `uninstall -i <id>` and `install list`. The script swaps the app id only while the command runs and always restores `manifest.yml`.
+### Project layout
 
-## Disclaimer
+| Path | What's inside |
+|---|---|
+| `src/engine/` | Matching engine: tokenizer, aviation vocabulary, TF-IDF, cosine, union-find grouping |
+| `src/domain/` | MEL rules, fix-effectiveness analysis and fleet views |
+| `src/backend/` | Jira calls, setup (project, fields, work types), sample loader, cache, Rovo actions |
+| `src/frontend/` | UI Kit sidebar and admin page |
+| `ui/` | Custom UI for the home page and the Squawk Trail panel, bundled with esbuild, no CDNs |
+| `assets/brand/` | Eagle logo, app and agent icons, work type icons |
+| `test/` | Unit tests |
+
+The same code ships as two Forge apps: the shared-link copy (app ID in `manifest.yml`) and the Marketplace listing (app ID in `scripts/marketplace-app-id`). `scripts/forge-app.sh marketplace deploy` deploys the Marketplace copy.
+
+---
+
+## ⚠️ Disclaimer
 
 Squawk Back is **decision support** for spotting repeat defects. It is **not a certified maintenance record system**. Always follow your approved maintenance program. All sample data is fictional.
