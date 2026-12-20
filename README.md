@@ -33,7 +33,7 @@ Airlines have to catch repeat and chronic defects, where one fault keeps returni
 
 ## For judges: install and test in under 3 minutes
 
-1. **Install** Squawk Back on your Jira Cloud site with [this installation link](https://vlww.github.io/Squawk-Back/install/). Accept the scopes.
+1. **Install** Squawk Back on your Jira Cloud site with [this installation link](https://squawkback.github.io). Accept the scopes.
 2. Open **⚙ Settings → Apps**, then **Squawk Back** under *Apps* in the left menu. Click **Load sample data** and wait about 2 minutes (Jira takes a minute to publish the app's custom fields on a fresh site; the page shows progress).
 3. Click **Open Squawk Back**. It opens inside the **Tech Log** space, where Squawk Back has its own tab.
 4. A three-step **tour** runs on your first visit. Reopen it any time with **?** in the header.

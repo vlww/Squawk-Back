@@ -447,7 +447,7 @@ The first goal is getting Squawk Back approved on the Marketplace and into the h
 
 ## Try It Yourself
 
-Install it with **[this installation link](https://vlww.github.io/Squawk-Back/install/)** (Marketplace: submitted for listing, [review ticket ECOHELP-199088](http://go.atlassian.com/marketplace-support/ECOHELP-199088)). It works on any Jira Cloud site you administer, including a free developer site.
+Install it with **[this installation link](https://squawkback.github.io)** (Marketplace: submitted for listing, [review ticket ECOHELP-199088](http://go.atlassian.com/marketplace-support/ECOHELP-199088)). It works on any Jira Cloud site you administer, including a free developer site.
 
 The whole tour takes about five minutes. Step 5 is the one to try if you want to see that nothing is scripted: type your own wording of a fault and watch the engine decide.
 
