@@ -2,8 +2,8 @@
 
 ![Squawk Back](https://raw.githubusercontent.com/vlww/Squawk-Back/main/devpost/banners/hero.gif)
 
-> **Squawk Back** is a Forge app for Jira that recognizes when the same aircraft defect is written up in different words. 
-> It shows fixes that have already failed, recommends actions, and answers questions through **Squawk Box**, its Rovo agent.
+> **Squawk Back** is a Forge app for Jira that recognizes when the same aircraft defect has been written up in different words. 
+> It shows previous failed fixes, recommends actions, and answers questions through **Squawk Box**, its Rovo agent.
 
 | ✈️ Built for | 🔍 Catches | 🧰 Remembers | 💬 Answers | 🔒 Keeps |
 |:---:|:---:|:---:|:---:|:---:|
@@ -42,9 +42,9 @@ Every squawk is a work item in a Jira project called the **Tech Log**. When a ne
 
 | | Step | What happens |
 |:---:|---|---|
-| 1 | **Reads it** | Normalizes the tail number (`n407sb` → `N407SB`) and expands aviation shorthand (`HYD PRESS LO` → *hydraulic pressure low*) |
-| 2 | **Compares it** | Checks it against that aircraft's squawks from the last 30 days in the same ATA chapter, so a hydraulic fault is only compared with other hydraulic faults |
-| 3 | **Connects it** | If it matches, it links the squawk to a **Chronic Defect** for that fault and updates the trail, usually within about 10 seconds |
+| 1 | **Reads** | Normalizes the tail number (`n407sb` → `N407SB`) and expands aviation shorthand (`HYD PRESS LO` → *hydraulic pressure low*) |
+| 2 | **Compares** | Checks it against that aircraft's squawks from the last 30 days in the same ATA chapter, so a hydraulic fault is only compared with other hydraulic faults |
+| 3 | **Connects** | If it matches, it links the squawk to a **Chronic Defect** for that fault and updates the trail, usually within about 10 seconds |
 | 4 | **Remembers** | Records which fixes were attempted and whether the fault came back afterwards |
 | 5 | **Advises** | Flags fixes that keep failing and suggests a next step, such as troubleshooting upstream or sending it for engineering review |
 
@@ -268,7 +268,7 @@ The same identity carries through the demo video, the Marketplace listing and th
 
 ![Impact](https://raw.githubusercontent.com/vlww/Squawk-Back/main/devpost/banners/impact.gif)
 
-## Impact
+## Potential Impact
 
 Repeat defects are a problem every operator has and few can afford to solve properly. Large airlines buy dedicated reliability suites and staff reliability engineers. Most of the industry is smaller than that, and it relies on someone reading write-ups by hand.
 
@@ -310,7 +310,7 @@ Squawk Back goes straight at the mechanism behind those numbers. Catching a repe
 
 ![Innovation](https://raw.githubusercontent.com/vlww/Squawk-Back/main/devpost/banners/innovation.gif)
 
-## Innovation
+## Innovation & Idea
 
 Detecting chronic defects isn't a new idea. Large airlines buy dedicated reliability software, some of which [matches defects across spelling variations and abbreviations](https://atp.com/chronicx). Most other maintenance tools work from sensor and flight data. What's new is **what** Squawk Back reads, **where** it puts the answer, and **who** can use it:
 
@@ -332,6 +332,39 @@ Four things set it apart:
 
 ![Squawk Box in Rovo](https://raw.githubusercontent.com/vlww/Squawk-Back/main/marketplace/screenshot-4-rovo.png)
 *Squawk Box answers with real work item keys, dates and fixes.*
+
+---
+
+![Demo](https://raw.githubusercontent.com/vlww/Squawk-Back/main/devpost/banners/demo.gif)
+
+## Presentation & Pitch
+
+### ▶ [Watch the demo on YouTube](https://www.youtube.com/watch?v=V4wMdKmCKuo)
+
+The video tells the story of three write-ups of one hydraulic fault, the money and risk behind it, then the app catching it in Jira. Every screen in it is the real app running on a Jira Cloud site with the one-click sample fleet loaded.
+
+Here's where to find each judging criterion. Every timestamp links straight to that moment in the video:
+
+| Judging criterion | Where | What you'll see |
+|---|---|---|
+| 🎤 **Presentation** | [0:00](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=0s) | The problem in 30 seconds: three write-ups of one defect, the $100B+ industry behind it, and what Squawk Back does about it |
+| | [0:40](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=40s) | Who it's for: what a squawk is, and how maintenance teams log them in Jira |
+| 🎨 **Design** | [0:56](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=56s) | The home page and the Eagle Eye heat map, where repeats glow crimson |
+| | [1:12](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=72s) | One click on a red cell opens the whole story of a chronic defect |
+| | [1:30](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=90s) | The Squawk Trail panel on every write-up |
+| | [1:37](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=97s) | MEL deferrals with live countdown rings |
+| ⚙️ **Technological Implementation** | [1:50](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=110s) | How matching works: Forge trigger, scoped search, the aviation dictionary |
+| | [2:13](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=133s) | TF-IDF and cosine similarity, step by step |
+| | [2:41](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=161s) | Tunable thresholds, automated tests, and data that never leaves Jira |
+| | [3:09](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=189s) | One click builds 154 write-ups on an empty site, and the engine finds all 8 hidden repeats |
+| 💡 **Innovation** | [1:19](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=79s) | Fix effectiveness: the same part was replaced twice, so it suggests looking upstream instead |
+| | [2:32](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=152s) | Why I deliberately didn't use an AI model for matching |
+| | [2:51](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=171s) | Squawk Box, the Rovo agent you can ask about any aircraft |
+| | [4:11](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=251s) | What makes it different: it reads what people write, not sensor data |
+| 🌍 **Potential Impact** | [3:25](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=205s) | What it saves: $136B in maintenance, aircraft-on-ground costs, parts pulled for nothing |
+| | [3:52](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=232s) | Why it's a safety issue, not just a cost |
+| | [4:24](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=264s) | Why a small maintenance team can actually adopt it |
+| 🏪 **Bonus: Marketplace** | [4:30](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=270s) | Squawk Back submitted to the Atlassian Marketplace |
 
 ---
 
@@ -377,7 +410,7 @@ Here are the other challenges along the way:
 - 🦅 **An identity of its own**, from a hand-drawn eagle to cockpit-style type, with every color pair checked for accessibility.
 - ⏱️ **About three minutes from install to "aha"** for anyone with a Jira site, thanks to one-click sample data.
 - 🔒 **Private by design.** No calls outside Atlassian, and no personal data stored.
-- 🏪 **Submitted for listing** on the Atlassian Marketplace ([review ticket](http://go.atlassian.com/marketplace-support/ECOHELP-198954)).
+- 🏪 **Submitted for listing** on the Atlassian Marketplace ([review ticket](http://go.atlassian.com/marketplace-support/ECOHELP-199088)).
 
 ---
 
@@ -410,44 +443,11 @@ The first goal is getting Squawk Back approved on the Marketplace and into the h
 
 ---
 
-![Demo](https://raw.githubusercontent.com/vlww/Squawk-Back/main/devpost/banners/demo.gif)
-
-## Presentation & Pitch
-
-### ▶ [Watch the demo on YouTube](https://www.youtube.com/watch?v=V4wMdKmCKuo)
-
-The video tells the story of three write-ups of one hydraulic fault, the money and risk behind it, then the app catching it in Jira. Every screen in it is the real app running on a Jira Cloud site with the one-click sample fleet loaded.
-
-Here's where to find each judging criterion. Every timestamp links straight to that moment in the video:
-
-| Judging criterion | Where | What you'll see |
-|---|---|---|
-| 🎤 **Presentation** | [0:00](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=0s) | The problem in 30 seconds: three write-ups of one defect, the $100B+ industry behind it, and what Squawk Back does about it |
-| | [0:40](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=40s) | Who it's for: what a squawk is, and how maintenance teams log them in Jira |
-| 🎨 **Design** | [0:56](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=56s) | The home page and the Eagle Eye heat map, where repeats glow crimson |
-| | [1:12](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=72s) | One click on a red cell opens the whole story of a chronic defect |
-| | [1:30](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=90s) | The Squawk Trail panel on every write-up |
-| | [1:37](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=97s) | MEL deferrals with live countdown rings |
-| ⚙️ **Technological Implementation** | [1:50](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=110s) | How matching works: Forge trigger, scoped search, the aviation dictionary |
-| | [2:13](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=133s) | TF-IDF and cosine similarity, step by step |
-| | [2:41](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=161s) | Tunable thresholds, automated tests, and data that never leaves Jira |
-| | [3:09](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=189s) | One click builds 154 write-ups on an empty site, and the engine finds all 8 hidden repeats |
-| 💡 **Innovation** | [1:19](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=79s) | Fix effectiveness: the same part was replaced twice, so it suggests looking upstream instead |
-| | [2:32](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=152s) | Why I deliberately didn't use an AI model for matching |
-| | [2:51](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=171s) | Squawk Box, the Rovo agent you can ask about any aircraft |
-| | [4:11](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=251s) | What makes it different: it reads what people write, not sensor data |
-| 🌍 **Potential Impact** | [3:25](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=205s) | What it saves: $136B in maintenance, aircraft-on-ground costs, parts pulled for nothing |
-| | [3:52](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=232s) | Why it's a safety issue, not just a cost |
-| | [4:24](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=264s) | Why a small maintenance team can actually adopt it |
-| 🏪 **Bonus: Marketplace** | [4:30](https://www.youtube.com/watch?v=V4wMdKmCKuo&t=270s) | Squawk Back submitted to the Atlassian Marketplace |
-
----
-
 ![Try it yourself](https://raw.githubusercontent.com/vlww/Squawk-Back/main/devpost/banners/try-it.gif)
 
 ## Try It Yourself
 
-Install it with **[this installation link](https://developer.atlassian.com/console/install/38a51b2c-bac7-4071-ad5f-7e5ae764c2d0?signature=AYABeEYiZ2uiy8iyvSmRGj%2F6hcYAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB6GE9VyL1NnUKMUTmGEdFMwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDE82%2FZRrb9mE2a1PuAIBEIA7p5vx7J5Fknf6TpXkyKIOq%2FGMie91DP4zaLwy3s%2FnXVzCYBI2R85Q9Dj7q3PG5vw1Gm1SGh%2BD8AZ4hzQAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFhm3GvV1NaMK1l9rBAeYfnAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMd%2BBo7lLbQ1h2jSmvAgEQgDtgQvOA94Ayx%2B4OTx8ihGVadJ19MtrL500v5BY%2FjPc4iUkYuUo7vZ1r%2BGZVMxjkv8kK0S5a9nDB81%2BGXgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAail73ujBx36HJG%2F0jJnJ%2FoAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyR8rVv8tufROeEr1cCARCAO0hFWuI4Czqd48NPF8oAJvbYVRIbb8xl7dRP6kTUiwCG0HeX2O%2BRnFI851yEOF5qdPOgC%2Bon8pp40gubAgAAAAAMAAAQAAAAAAAAAAAAAAAAAOMt%2FGtTPJQMR%2FOXOnfOEkf%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADKdU3IsL7LrUgMACjuGoOBrjsxcFi%2Fkzl8YZfCY018IKdZ5kqk2w9CaBBtflYjgn1L2P0OZ46GZ%2Bi1%2B432TzA9TFb4%3D&product=jira)** (Marketplace: submitted for listing, [review ticket ECOHELP-198954](http://go.atlassian.com/marketplace-support/ECOHELP-198954)). It works on any Jira Cloud site you administer, including a free developer site.
+Install it with **[this installation link](https://developer.atlassian.com/console/install/38a51b2c-bac7-4071-ad5f-7e5ae764c2d0?signature=AYABeEYiZ2uiy8iyvSmRGj%2F6hcYAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB6GE9VyL1NnUKMUTmGEdFMwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDE82%2FZRrb9mE2a1PuAIBEIA7p5vx7J5Fknf6TpXkyKIOq%2FGMie91DP4zaLwy3s%2FnXVzCYBI2R85Q9Dj7q3PG5vw1Gm1SGh%2BD8AZ4hzQAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFhm3GvV1NaMK1l9rBAeYfnAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMd%2BBo7lLbQ1h2jSmvAgEQgDtgQvOA94Ayx%2B4OTx8ihGVadJ19MtrL500v5BY%2FjPc4iUkYuUo7vZ1r%2BGZVMxjkv8kK0S5a9nDB81%2BGXgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAail73ujBx36HJG%2F0jJnJ%2FoAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAyR8rVv8tufROeEr1cCARCAO0hFWuI4Czqd48NPF8oAJvbYVRIbb8xl7dRP6kTUiwCG0HeX2O%2BRnFI851yEOF5qdPOgC%2Bon8pp40gubAgAAAAAMAAAQAAAAAAAAAAAAAAAAAOMt%2FGtTPJQMR%2FOXOnfOEkf%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADKdU3IsL7LrUgMACjuGoOBrjsxcFi%2Fkzl8YZfCY018IKdZ5kqk2w9CaBBtflYjgn1L2P0OZ46GZ%2Bi1%2B432TzA9TFb4%3D&product=jira)** (Marketplace: submitted for listing, [review ticket ECOHELP-199088](http://go.atlassian.com/marketplace-support/ECOHELP-199088)). It works on any Jira Cloud site you administer, including a free developer site.
 
 The whole tour takes about five minutes. Step 5 is the one to try if you want to see that nothing is scripted: type your own wording of a fault and watch the engine decide.
 
